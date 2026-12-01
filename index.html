@@ -1,436 +1,656 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mr Gifts Administracion</title>
 <meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mr Gifts">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Mr Gifts Administracion</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--txt:#1d2330;--mut:#6b7280;--acc:#2563eb;--line:#e5e7eb;color-scheme:light}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1c2128;--txt:#e6e8ec;--mut:#9aa3af;--line:#2d333b;color-scheme:dark}}
-*{box-sizing:border-box}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt)}
-header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--card);border-bottom:1px solid var(--line);padding:12px 14px;z-index:5}
-h1{font-size:18px;margin:0 0 8px}
-nav{display:flex;gap:6px}nav button{flex:1}
-button{font:inherit;border:0;border-radius:8px;padding:9px 12px;background:var(--line);color:var(--txt);cursor:pointer}
-button.p{background:var(--acc);color:#fff}
-main{padding:12px;max-width:640px;margin:auto;padding-bottom:90px}
-input,select,textarea{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#1d2330}
-.row{display:flex;gap:8px}.row>*{flex:1}
-.card{color:#000;border:2px solid #000;border-radius:12px;padding:12px;margin-bottom:10px}
-.card h3{margin:0 0 4px;font-size:16px}
-.card .sel{flex:0 0 auto;width:auto;font-size:13px;padding:6px;font-weight:600}
-.meta{font-size:13px;color:#111;line-height:1.6}
-.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.08);margin-right:6px}
-.photos{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.photos img{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer}
-.phs{display:grid;gap:8px;grid-template-columns:1fr}
-.ph{border:1px dashed var(--mut);border-radius:8px;padding:8px;font-size:13px}
-.ph .btns{display:flex;gap:6px;margin-top:6px}
-.ph img{width:100%;max-height:140px;object-fit:cover;border-radius:6px;margin-top:6px}
-.fab{position:fixed;bottom:16px;right:16px;border-radius:99px;padding:14px 20px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
-dialog{border:0;border-radius:14px;width:min(560px,94vw);max-height:92vh;padding:16px;background:var(--card);color:var(--txt)}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.dow{font-size:11px;text-align:center;color:var(--mut)}
-.day{min-height:52px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px;font-size:13px;text-align:left;color:var(--txt)}
-.day.today{border-color:var(--acc)}.day.sel{background:var(--acc);color:#fff}
-.dot{font-size:10px;display:block;margin-top:4px}
-.empty{text-align:center;color:var(--mut);padding:30px 0}
-.hidden{display:none}
+:root{--pend:#e5e7eb;--arm:#fde68a;--emp:#86efac;--ent:#7dd3fc;--bg:#f4f5f7;--rojo:#b91c1c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#000;font-size:16px;line-height:1.35;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:#000}
+button{cursor:pointer}
+/* Cabecera */
+#cab{position:sticky;top:0;z-index:20;background:#000;color:#fff;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+#cab .tit{flex:1;min-width:0}
+#cab .tit b{font-size:18px;display:block}
+#cab small{display:block;color:#d1d5db;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cab button{background:#222;color:#fff;border:0;border-radius:10px;width:42px;height:42px;font-size:20px}
+#off{background:#fef3c7;border-bottom:2px solid #000;padding:8px 12px;font-size:14px;font-weight:600}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #000;position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:15}
+.tabs button{flex:1;padding:12px;border:0;background:#fff;font-weight:700;border-bottom:4px solid transparent}
+.tabs button.on{border-bottom-color:#000;background:#f3f4f6}
+main{padding:10px 12px 90px;max-width:760px;margin:0 auto}
+/* Filtros */
+.filtros{display:flex;gap:8px;margin-bottom:8px}
+.filtros input{flex:1;min-width:0;padding:11px 12px;border:2px solid #000;border-radius:12px;background:#fff}
+.filtros select{padding:11px 6px;border:2px solid #000;border-radius:12px;background:#fff;max-width:130px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
+.chip{flex:none;border:2px solid #000;border-radius:999px;padding:7px 12px;background:#fff;font-weight:700;font-size:14px}
+.chip.on{box-shadow:0 0 0 2px #000 inset}
+.chip i{font-style:normal;background:#000;color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px}
+/* Tarjetas */
+.card{border:2px solid #000;border-radius:14px;padding:12px;margin-bottom:10px;background:var(--pend)}
+.card.armado{background:var(--arm)}.card.empaquetado{background:var(--emp)}.card.entregado{background:var(--ent)}.card.pendiente{background:var(--pend)}
+.c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cod{font-size:19px;font-weight:800}
+.badge{border:2px solid #000;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;background:#fff;white-space:nowrap}
+.lugar{display:inline-block;margin-top:4px;font-weight:700}
+.meta{margin-top:4px;font-size:14px}
+.resumen{margin-top:6px;font-size:14px;background:rgba(255,255,255,.6);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
+.prog{margin-top:6px;font-size:13px}
+.accion{width:100%;margin-top:10px;padding:12px;border:2px solid #000;border-radius:12px;background:#000;color:#fff;font-weight:800}
+.accion.conf{background:var(--rojo);border-color:var(--rojo)}
+.hecho{margin-top:8px;font-weight:800;text-align:center}
+.vacio{text-align:center;color:#374151;padding:30px 10px}
+/* Calendario */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-nav button{border:2px solid #000;background:#fff;border-radius:10px;width:44px;height:40px;font-size:18px}
+.cal-nav b{font-size:18px;text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.cal .dn{text-align:center;font-weight:800;font-size:13px;padding:4px 0}
+.cal button{aspect-ratio:1;border:2px solid #000;border-radius:10px;background:#fff;padding:2px;position:relative;font-weight:700}
+.cal button.vacia{border:0;background:transparent;pointer-events:none}
+.cal button.hoy{box-shadow:0 0 0 3px #000 inset}
+.cal button.sel{background:#000;color:#fff}
+.cal button.todo{background:var(--ent)}
+.cal button.sel.todo{background:#000}
+.cal .n{position:absolute;right:3px;bottom:3px;background:#000;color:#fff;border-radius:999px;font-size:11px;padding:0 6px;min-width:18px}
+.cal button.sel .n{background:#fff;color:#000}
+h3.sec{margin:14px 2px 8px;font-size:16px}
+/* Detalle */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.sheet .bar{position:sticky;top:0;background:#000;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;z-index:2}
+.sheet .bar button{background:#222;color:#fff;border:0;border-radius:10px;width:42px;height:42px;font-size:20px}
+.sheet .bar b{flex:1;font-size:19px}
+.sheet .in{padding:12px;max-width:760px;margin:0 auto}
+.panel{background:#fff;border:2px solid #000;border-radius:14px;padding:12px;margin-bottom:12px}
+.panel h4{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel.arm h4{background:var(--arm)}.panel.emp h4{background:var(--emp)}.panel.ent h4{background:var(--ent)}
+.panel h4{margin:-12px -12px 10px;padding:10px 12px;border-bottom:2px solid #000;border-radius:12px 12px 0 0}
+.panel.bloq{opacity:.55}
+.prod{border:2px solid #000;border-radius:10px;padding:8px;margin-bottom:8px}
+.prod .num{font-weight:800;margin-bottom:4px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:3px 8px;font-size:15px}
+.kv dt{font-weight:700;color:#374151}.kv dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.ok{font-weight:800}
+.btn,a.btn{color:#000}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;padding:13px;border:2px solid #000;border-radius:12px;background:#fff;font-weight:800;margin-top:8px}
+.btn.neg{background:#000;color:#fff}.btn.conf{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.btn[disabled]{opacity:.45}
+.nota{font-size:13px;color:#374151;margin-top:6px}
+.saldo{font-size:22px;font-weight:800}
+.fotos{display:grid;gap:10px}
+.foto{border:2px solid #000;border-radius:10px;padding:8px}
+.foto .t{font-weight:800;margin-bottom:6px;display:flex;justify-content:space-between}
+.foto .vista{height:150px;border:2px dashed #9ca3af;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#6b7280;overflow:hidden;background:#f9fafb}
+.foto .vista img{width:100%;height:100%;object-fit:cover}
+.foto .bt{display:flex;gap:8px;margin-top:8px}
+.foto .bt button{flex:1;padding:10px;border:2px solid #000;border-radius:10px;background:#fff;font-weight:700}
+.foto .bt .q{flex:none;width:46px}
+#visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:90;display:flex;align-items:center;justify-content:center}
+#visor img{max-width:100%;max-height:100%}
+#visor button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;width:46px;height:46px;border-radius:12px;border:0;background:#fff;font-size:22px}
+/* Modal y avisos */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.modal .box{background:#fff;border:2px solid #000;border-radius:16px 16px 0 0;width:100%;max-width:560px;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.modal h3{margin:0 0 8px}
+.modal input{width:100%;padding:11px;border:2px solid #000;border-radius:10px;margin:6px 0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#toast div{background:#000;color:#fff;padding:12px 14px;border-radius:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast div.err{background:var(--rojo)}
+/* Login */
+.login{max-width:380px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 20px 20px;text-align:center}
+.login .logo{width:96px;height:96px;border-radius:50%}
+.login h1{margin:10px 0 0}.login .sub{margin:2px 0 20px;color:#374151}
+.login label{display:block;text-align:left;font-weight:700;margin-bottom:12px}
+.login input{width:100%;padding:13px;border:2px solid #000;border-radius:12px;margin-top:4px;background:#fff}
+.err{color:var(--rojo);font-weight:700;margin-top:12px;min-height:20px}
+.cargando{text-align:center;padding:60px 20px;font-weight:700}
 </style>
 </head>
 <body>
-<header>
-  <h1>📦 Mr Gifts Administracion</h1>
-  <nav><button id="tabP" class="p">Pedidos</button><button id="tabC">Calendario</button></nav>
-</header>
-
-<main>
-  <section id="vPedidos">
-    <input id="q" placeholder="Buscar por guía, cliente, producto o fecha…" style="margin-bottom:8px">
-    <div class="row" style="margin-bottom:10px">
-      <select id="fDest"></select>
-      <select id="fEst"></select>
-    </div>
-    <div id="lista"></div>
-  </section>
-
-  <section id="vCal" class="hidden">
-    <div class="row" style="margin-bottom:8px;align-items:center">
-      <button id="prev">◀</button>
-      <strong id="mes" style="text-align:center;text-transform:capitalize"></strong>
-      <button id="next">▶</button>
-    </div>
-    <div class="grid" id="grid"></div>
-    <h3 id="selTit" style="margin:16px 0 8px;font-size:15px"></h3>
-    <div id="diaLista"></div>
-  </section>
-</main>
-
-<button id="nuevo" class="p fab">+ Nuevo</button>
-<div id="aviso" style="display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 14px;border-radius:10px;z-index:99;max-width:92vw;font-size:14px"></div>
-
-<dialog id="dlg">
-  <form id="form">
-    <h2 id="dlgTit" style="margin:0 0 4px;font-size:17px"></h2>
-
-    <label>Estado</label>
-    <select id="fEstado"></select>
-
-    <label>Número de guía o pedido *</label>
-    <input id="fGuia" required>
-
-    <label>Cliente *</label>
-    <input id="fCli" required>
-
-    <label>Tipo de producto (escríbelo libre)</label>
-    <input id="fProd" list="prodList" placeholder="Ej. audífonos, tazas, etiquetas…">
-    <datalist id="prodList"></datalist>
-
-    <label>Destino</label>
-    <select id="fCat"></select>
-
-    <div class="row">
-      <div><label>Fecha *</label><input type="date" id="fFecha" required></div>
-      <div><label>Hora</label><input type="time" id="fHora"></div>
-    </div>
-
-    <label>Notas</label>
-    <textarea id="fNotas" rows="2"></textarea>
-
-    <label>Fotos (las 3 son necesarias para marcar como completado)</label>
-    <div class="phs">
-      <div class="ph" data-k="paquete"><b>📦 Paquete</b><div class="btns"><button type="button" data-cam>📷 Cámara</button><button type="button" data-gal>🖼 Galería</button></div><input type="file" accept="image/*" hidden><img alt="" style="display:none"></div>
-      <div class="ph" data-k="caja"><b>🗳️ Caja de envío</b><div class="btns"><button type="button" data-cam>📷 Cámara</button><button type="button" data-gal>🖼 Galería</button></div><input type="file" accept="image/*" hidden><img alt="" style="display:none"></div>
-      <div class="ph" data-k="factura"><b>🧾 Factura de envío</b><div class="btns"><button type="button" data-cam>📷 Cámara</button><button type="button" data-gal>🖼 Galería</button></div><input type="file" accept="image/*" hidden><img alt="" style="display:none"></div>
-    </div>
-
-    <div id="avisoF" style="display:none;background:#fee2e2;color:#7f1d1d;font-weight:600;padding:10px;border-radius:8px;margin-top:12px;font-size:14px"></div>
-    <div class="row" style="margin-top:16px">
-      <button type="button" id="borrar" style="flex:0 0 auto;color:#dc2626">Eliminar</button>
-      <button type="button" id="cancel">Cancelar</button>
-      <button type="submit" class="p">Guardar</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="cam">
-  <video id="vid" autoplay playsinline muted style="width:100%;border-radius:8px;background:#000;min-height:200px"></video>
-  <canvas id="cv" hidden></canvas>
-  <div id="camMsg" class="meta" style="margin:8px 0"></div>
-  <div class="row">
-    <button type="button" id="camCancel">Cerrar</button>
-    <button type="button" class="p" id="snap">📸 Capturar</button>
-  </div>
-</dialog>
-
-<dialog id="viewer" style="width:auto;padding:0;background:#000">
-  <img id="big" alt="" style="max-width:94vw;max-height:88vh;display:block" onclick="this.closest('dialog').close()">
-</dialog>
-
+<div id="app"><div class="cargando">Cargando…</div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.101.0/dist/umd/supabase.js"></script>
 <script>
-const CATS0 = ["Tienda", "Paquetería", "Departamental"];
-const ESTADOS = [
-  ["pendiente", "Pendiente", "#fde68a"],
-  ["empaquetar", "Por empaquetar", "#d8b4fe"],
-  ["enviar", "Por enviar", "#86efac"],
-  ["completado", "Completado", "#fca5a5"]
-];
-const EST = Object.fromEntries(ESTADOS.map(([k, l, c]) => [k, {l, c}]));
-const NOMBRES = {paquete:"Paquete", caja:"Caja de envío", factura:"Factura de envío"};
-const $ = s => document.querySelector(s);
-let orders = [], cats = [], photos = {}, editId = null, cur = new Date(), selDay = null;
-let stream = null, camK = null;
+(function(){
+'use strict';
 
-// ---------- Almacenamiento (IndexedDB, guarda también las fotos) ----------
-const DB = new Promise((res, rej) => {
-  const r = indexedDB.open("controlEnvios", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("kv");
-  r.onsuccess = () => res(r.result);
-  r.onerror = () => rej(r.error);
+/* ================= CONFIGURACIÓN (datos públicos) ================= */
+const SUPABASE_URL = 'https://lpbrddphsuvxnssgszkb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ZTb7eylsX1Qc81AVZoJ5bQ_hYe5zaNT';
+const VERSION = '3.0';
+
+const ESTADO = {
+  pendiente:  {t:'Pendiente'},
+  armado:     {t:'Armado'},
+  empaquetado:{t:'Empaquetado'},
+  entregado:  {t:'Entregado'}
+};
+const ORDEN_ESTADOS = ['pendiente','armado','empaquetado','entregado'];
+const DESTINO = {
+  'Tienda/Delivery':{t:'Tienda / Delivery', fotos:[]},
+  'Paqueteria':     {t:'Paquetería',        fotos:['paquete','factura']},
+  'Departamental':  {t:'Departamental',     fotos:['paquete','caja','factura']}
+};
+const FOTO_NOMBRE = {paquete:'Paquete', caja:'Caja de envío', factura:'Factura de envío'};
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+/* ================= ESTADO DE LA APP ================= */
+const S = {user:null, perfil:null, perfiles:{}, pedidos:[], anio:0, mes:0, sincro:null,
+  q:'', destino:'', estado:'', tab:'pedidos', calY:0, calM:0, diaSel:null,
+  detalleId:null, offline:false, busy:false, urls:{}, pushed:false};
+let sb = null, canal = null, tRec = null, tFiltro = null;
+
+/* ================= AYUDAS ================= */
+const $ = (s,r) => (r||document).querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const p2 = n => (n<10?'0':'')+n;
+function lev(a,b){
+  if(a===b) return 0;
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let prev=new Array(n+1),cur=new Array(n+1);
+  for(let j=0;j<=n;j++) prev[j]=j;
+  for(let i=1;i<=m;i++){cur[0]=i;
+    for(let j=1;j<=n;j++){const c=a.charCodeAt(i-1)===b.charCodeAt(j-1)?0:1;
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+c);}
+    [prev,cur]=[cur,prev];}
+  return prev[n];
+}
+function fechaObj(f){ if(!f) return null; const [y,m,d]=String(f).split('-').map(Number); return new Date(y,m-1,d); }
+function fmtCorta(f){ const d=fechaObj(f); return d?DIAS[d.getDay()]+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1):'sin fecha'; }
+function fmtHora(iso){ if(!iso) return ''; const d=new Date(iso); return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes()); }
+function hoyStr(){ const d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function bs(n){ return n==null?'—':'Bs '+(Math.round(Number(n)*100)/100).toString().replace('.',','); }
+function aviso(msg,tipo){
+  const d=document.createElement('div'); if(tipo==='err') d.className='err'; d.textContent=msg;
+  const t=$('#toast'); t.innerHTML=''; t.appendChild(d); setTimeout(()=>d.remove(), tipo==='err'?6000:2500);
+}
+function msgError(e){
+  const m=(e&&e.message)||String(e);
+  if(/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)) return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
+  if(/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer eso.';
+  return m;
+}
+function esAuthError(e){ return e && (e.status===401 || /jwt|not authenticated|invalid.*token/i.test(e.message||'')); }
+
+/* ================= DATOS ================= */
+const etapaDe = (p,e) => p.etapas.find(x=>x.etapa===e);
+const fotoDe  = (p,t) => p.fotos.find(x=>x.tipo===t);
+const requeridas = p => (DESTINO[p.destino]||DESTINO['Departamental']).fotos;
+const faltantes = p => requeridas(p).filter(t=>!fotoDe(p,t));
+const quien = id => S.perfiles[id] || 'alguien';
+
+function indice(p){
+  const partes=[p.codigo,p.lugar_entrega,(DESTINO[p.destino]||{}).t,p.dia_entrega,p.fecha_entrega,fmtCorta(p.fecha_entrega),p.estado];
+  (p.productos_pedido||[]).forEach(x=>partes.push(x.nombre_o_diseno,x.modelo,x.codigo_producto,x.llavero,x.color,x.diseno_o_color));
+  const texto=norm(partes.filter(Boolean).join(' '));
+  return {texto, palabras:texto.split(/[^a-z0-9]+/).filter(Boolean)};
+}
+function prep(p){
+  p.productos_pedido=(p.productos_pedido||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)||(a.fila_hoja||0)-(b.fila_hoja||0));
+  p.etapas=p.etapas||[]; p.fotos=p.fotos||[]; p._idx=indice(p); return p;
+}
+function guardarSnap(){ try{ localStorage.setItem('mrgifts_snap',JSON.stringify({t:Date.now(),anio:S.anio,mes:S.mes,sincro:S.sincro,perfiles:S.perfiles,pedidos:S.pedidos.map(p=>{const c=Object.assign({},p);delete c._idx;return c;})})); }catch(e){} }
+function leerSnap(){ try{ return JSON.parse(localStorage.getItem('mrgifts_snap')||'null'); }catch(e){ return null; } }
+
+async function cargar(){
+  try{
+    const r0=await sb.from('pedidos').select('anio,mes').eq('removido',false)
+      .order('anio',{ascending:false}).order('mes',{ascending:false}).limit(1);
+    if(r0.error) throw r0.error;
+    if(!r0.data.length){ S.pedidos=[]; S.anio=0; S.mes=0; S.offline=false; return; }
+    const anio=r0.data[0].anio, mes=r0.data[0].mes;
+    const [r,rp]=await Promise.all([
+      sb.from('pedidos').select('*, productos_pedido(*), etapas(*), fotos(*)')
+        .eq('anio',anio).eq('mes',mes).eq('removido',false)
+        .order('fecha_entrega',{ascending:true}).order('numero',{ascending:true}),
+      sb.from('perfiles').select('id,nombre')]);
+    if(r.error) throw r.error;
+    S.pedidos=r.data.map(prep);
+    S.perfiles={}; (rp.data||[]).forEach(x=>{S.perfiles[x.id]=x.nombre;});
+    S.anio=anio; S.mes=mes; S.offline=false;
+    S.sincro=S.pedidos.reduce((a,p)=>(p.sincronizado_en&&(!a||p.sincronizado_en>a))?p.sincronizado_en:a,null);
+    guardarSnap();
+  }catch(e){
+    if(esAuthError(e)){ await sb.auth.signOut(); throw e; }
+    const snap=leerSnap();
+    if(snap){ S.pedidos=snap.pedidos.map(prep); S.anio=snap.anio; S.mes=snap.mes; S.perfiles=snap.perfiles||{}; S.sincro=snap.sincro; S.offline=true; S.snapT=snap.t; }
+    else throw e;
+  }
+}
+function programarRecarga(){
+  clearTimeout(tRec);
+  tRec=setTimeout(async()=>{
+    if(S.busy) return programarRecarga();
+    try{ await cargar(); renderTodo(); }catch(e){}
+  },800);
+}
+function suscribir(){
+  try{
+    if(canal) sb.removeChannel(canal);
+    canal=sb.channel('mrgifts-cambios');
+    ['pedidos','etapas','fotos'].forEach(t=>canal.on('postgres_changes',{event:'*',schema:'public',table:t},programarRecarga));
+    canal.subscribe();
+  }catch(e){}
+}
+
+/* ================= BÚSQUEDA ================= */
+function puntuar(idx,tokens){
+  let total=0;
+  for(const t of tokens){
+    if(idx.texto.includes(t)){ total+=2; continue; }
+    if(t.length>=4 && idx.palabras.some(w=>Math.abs(w.length-t.length)<=2 && lev(w,t)<=1)){ total+=1; continue; }
+    return 0;
+  }
+  return total;
+}
+function grupo(p){ return p.estado==='entregado'?2:(p.fecha_entrega<hoyStr()?1:0); }
+const NOMBRE_GRUPO=['Para hoy y próximos días','Atrasados (fecha ya pasada)','Entregados'];
+function comparar(a,b){
+  const ga=grupo(a), gb=grupo(b);
+  if(ga!==gb) return ga-gb;
+  if(a.fecha_entrega!==b.fecha_entrega){ const r=a.fecha_entrega<b.fecha_entrega?-1:1; return ga===0?r:-r; }
+  return a.numero-b.numero;
+}
+function filtrar(){
+  const tokens=norm(S.q).split(/\s+/).filter(Boolean);
+  let arr=S.pedidos.filter(p=>!S.destino||p.destino===S.destino).map(p=>({p,s:tokens.length?puntuar(p._idx,tokens):1})).filter(x=>x.s>0);
+  return {arr,tokens};
+}
+
+/* ================= PANTALLAS ================= */
+function pantallaLogin(msg){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="icon-192.png" alt="">
+    <h1>Mr Gifts</h1><p class="sub">Administración de pedidos</p>
+    <label>Correo<input id="lg-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></label>
+    <label>Contraseña<input id="lg-pass" type="password" autocomplete="current-password"></label>
+    <button class="btn neg" data-act="login">Entrar</button>
+    <div class="err" id="lg-err">${esc(msg||'')}</div></div>`;
+}
+function pantallaNombre(){
+  $('#app').innerHTML=`<div class="login"><img class="logo" src="icon-192.png" alt="">
+    <h1>¡Bienvenido!</h1><p class="sub">¿Cómo te llamas? Tu nombre aparecerá junto a las etapas que apruebes.</p>
+    <label>Tu nombre<input id="nm" type="text" maxlength="30" autocomplete="given-name"></label>
+    <button class="btn neg" data-act="guardar-nombre">Continuar</button>
+    <div class="err" id="nm-err"></div></div>`;
+}
+function armarCascaron(){
+  $('#app').innerHTML=`
+  <header id="cab"><div class="tit"><b>Mr Gifts</b><small id="sub"></small></div>
+    <button data-act="refresh" aria-label="Actualizar">⟳</button><button data-act="menu" aria-label="Menú">⋮</button></header>
+  <div id="off" hidden></div>
+  <nav class="tabs"><button data-act="tab" data-tab="pedidos" class="on">Pedidos</button><button data-act="tab" data-tab="calendario">Calendario</button></nav>
+  <main>
+    <section id="v-pedidos">
+      <div class="filtros"><input id="q" type="search" placeholder="Buscar código, producto, color, lugar…" autocomplete="off">
+        <select id="f-dest"><option value="">Todos los destinos</option><option value="Tienda/Delivery">Tienda / Delivery</option><option value="Paqueteria">Paquetería</option><option value="Departamental">Departamental</option></select></div>
+      <div id="chips"></div><div id="lista"></div>
+    </section>
+    <section id="v-calendario" hidden><div id="cal"></div><div id="dia-lista"></div></section>
+  </main>
+  <div id="detalle" class="sheet" hidden></div><div id="modal" class="modal" hidden></div>`;
+  $('#q').value=S.q; $('#f-dest').value=S.destino;
+}
+
+/* ================= TARJETAS ================= */
+function etiquetaAccion(p){
+  return {pendiente:'Aprobar Armado',armado:'Aprobar Empaquetado',empaquetado:'Marcar Entregado'}[p.estado]||'';
+}
+function destinoAccion(p){ return {pendiente:'armado',armado:'empaquetado',empaquetado:'entregado'}[p.estado]; }
+function resumenProductos(p){
+  const ps=p.productos_pedido; if(!ps.length) return 'Sin productos';
+  const a=ps[0]; const nom=(a.nombre_o_diseno||'').split('\n')[0].slice(0,45);
+  const linea=[a.cantidad!=null?a.cantidad+'×':'',a.modelo,a.llavero?(a.llavero==='CON'?'con llavero':'sin llavero'):''].filter(Boolean).join(' ');
+  return esc([linea,nom].filter(Boolean).join(' · '))+(ps.length>1?` <b>(+${ps.length-1} más)</b>`:'');
+}
+function progreso(p){
+  const a=etapaDe(p,'armado'), e=etapaDe(p,'empaquetado'), req=requeridas(p);
+  const f=req.length?` · Fotos ${req.length-faltantes(p).length}/${req.length}`:'';
+  return `Armado ${a?'✓ '+esc(quien(a.aprobado_por)):'○'} · Empaq. ${e?'✓ '+esc(quien(e.aprobado_por)):'○'}${f}`;
+}
+function tarjeta(p){
+  const info=ESTADO[p.estado]||ESTADO.pendiente;
+  const acc=p.estado==='entregado'
+    ?'<div class="hecho">✓ Entregado</div>'
+    :`<button class="accion" data-act="avanzar" data-id="${p.id}" data-txt="${esc(etiquetaAccion(p))}">${esc(etiquetaAccion(p))}</button>`;
+  return `<article class="card ${p.estado}" data-act="abrir" data-id="${p.id}">
+    <div class="c-top"><div><div class="cod">${esc(p.codigo)}</div><span class="lugar">${esc(p.lugar_entrega)}</span></div>
+    <span class="badge">${esc(info.t)}</span></div>
+    <div class="meta">Entrega: <b>${esc(fmtCorta(p.fecha_entrega))}</b> · ${esc((DESTINO[p.destino]||{}).t||'')}</div>
+    <div class="resumen">${resumenProductos(p)}</div>
+    <div class="prog">${progreso(p)}</div>${acc}</article>`;
+}
+
+/* ================= RENDER ================= */
+function renderCab(){
+  const mesTxt=S.anio?MESES[S.mes-1]+' '+S.anio:'sin pedidos';
+  $('#sub').textContent=(S.perfil?S.perfil.nombre+' · ':'')+mesTxt+(S.sincro?' · hoja: '+fmtHora(S.sincro):'');
+  const off=$('#off');
+  if(S.offline){ off.hidden=false; off.textContent='Sin conexión: solo puedes mirar. Datos de '+fmtHora(S.snapT)+'.'; } else off.hidden=true;
+}
+function renderLista(){
+  const {arr}=filtrar();
+  const cnt={'':arr.length,pendiente:0,armado:0,empaquetado:0,entregado:0};
+  arr.forEach(x=>{cnt[x.p.estado]=(cnt[x.p.estado]||0)+1;});
+  const chip=(k,t)=>`<button class="chip ${S.estado===k?'on':''}" data-act="chip" data-e="${k}">${t}<i>${cnt[k]||0}</i></button>`;
+  $('#chips').innerHTML=chip('','Todos')+ORDEN_ESTADOS.map(k=>chip(k,ESTADO[k].t)).join('');
+  let lst=arr.filter(x=>!S.estado||x.p.estado===S.estado);
+  if(S.q.trim()) lst.sort((a,b)=>b.s-a.s||comparar(a.p,b.p)); else lst.sort((a,b)=>comparar(a.p,b.p));
+  let ult=-1;
+  const html=lst.map(x=>{ let h=''; if(!S.q.trim()){ const g=grupo(x.p); if(g!==ult){ ult=g; const n=lst.filter(y=>grupo(y.p)===g).length; h=`<h3 class="sec">${NOMBRE_GRUPO[g]} (${n})</h3>`; } } return h+tarjeta(x.p); }).join('');
+  $('#lista').innerHTML=lst.length?html:
+    `<div class="vacio">${S.pedidos.length?'No hay pedidos con ese filtro.':'Todavía no hay pedidos.<br>La hoja se sincroniza una vez al día.'}</div>`;
+}
+function renderCalendario(){
+  if(!S.calY){ const h=new Date(); S.calY=h.getFullYear(); S.calM=h.getMonth()+1;
+    if(S.anio && !S.pedidos.some(p=>p.fecha_entrega&&p.fecha_entrega.slice(0,7)===S.calY+'-'+p2(S.calM))){ S.calY=S.anio; S.calM=S.mes; } }
+  const y=S.calY,m=S.calM, clave=y+'-'+p2(m);
+  const porDia={}; S.pedidos.forEach(p=>{ if(p.fecha_entrega&&p.fecha_entrega.slice(0,7)===clave) (porDia[p.fecha_entrega]=porDia[p.fecha_entrega]||[]).push(p); });
+  const off=(new Date(y,m-1,1).getDay()+6)%7, nd=new Date(y,m,0).getDate(), hoy=hoyStr();
+  let h=`<div class="cal-nav"><button data-act="cal-mes" data-d="-1">◀</button><b>${MESES[m-1]} ${y}</b><button data-act="cal-mes" data-d="1">▶</button></div><div class="cal">`;
+  ['L','M','M','J','V','S','D'].forEach(d=>{h+=`<div class="dn">${d}</div>`;});
+  for(let i=0;i<off;i++) h+='<button class="vacia"></button>';
+  for(let d=1;d<=nd;d++){
+    const f=clave+'-'+p2(d), l=porDia[f]||[]; const todo=l.length&&l.every(x=>x.estado==='entregado');
+    h+=`<button data-act="dia" data-f="${f}" class="${f===hoy?'hoy ':''}${f===S.diaSel?'sel ':''}${todo?'todo':''}">${d}${l.length?`<span class="n">${l.length}</span>`:''}</button>`;
+  }
+  h+='</div>'; $('#cal').innerHTML=h;
+  const sel=S.diaSel&&S.diaSel.slice(0,7)===clave?(porDia[S.diaSel]||[]):null;
+  $('#dia-lista').innerHTML=S.diaSel&&S.diaSel.slice(0,7)===clave
+    ?`<h3 class="sec">Entregas del ${esc(fmtCorta(S.diaSel))} (${sel.length})</h3>`+(sel.length?sel.slice().sort((a,b)=>a.numero-b.numero).map(tarjeta).join(''):'<div class="vacio">No hay entregas ese día.</div>')
+    :'<div class="vacio">Toca un día para ver sus entregas.</div>';
+}
+function renderTodo(){
+  if(!$('#cab')) return;
+  renderCab(); renderLista(); if(S.tab==='calendario') renderCalendario();
+  if(S.detalleId) renderDetalle(true);
+}
+
+/* ================= DETALLE ================= */
+function panelArmado(p){
+  const a=etapaDe(p,'armado');
+  const prods=p.productos_pedido.map((x,i)=>`<div class="prod"><div class="num">Producto ${i+1} de ${p.productos_pedido.length}</div>
+    <dl class="kv"><dt>Nombre o diseño</dt><dd>${esc(x.nombre_o_diseno)||'—'}</dd>
+    <dt>Modelo</dt><dd>${esc([x.modelo,x.codigo_producto].filter(Boolean).join(' · '))||'—'}</dd>
+    <dt>Llavero</dt><dd>${esc(x.llavero)||'—'}</dd><dt>Color</dt><dd>${esc(x.color)||'—'}</dd>
+    <dt>Cantidad</dt><dd>${x.cantidad!=null?esc(x.cantidad):'—'}</dd><dt>Diseño o color</dt><dd>${esc(x.diseno_o_color)||'—'}</dd></dl></div>`).join('')||'<div class="vacio">Sin productos.</div>';
+  const pie=a?`<div class="ok">✓ Armado aprobado por ${esc(quien(a.aprobado_por))} · ${esc(fmtHora(a.aprobado_en))}</div>`:'';
+  const btn=(p.estado==='pendiente')?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Armado">Aprobar Armado</button>`:'';
+  return `<div class="panel arm"><h4>1 · ARMADO <small>Verifica que tenga todo lo del pedido</small></h4>${prods}${pie}${btn}</div>`;
+}
+function panelEmpaquetado(p){
+  const arm=!!etapaDe(p,'armado'), e=etapaDe(p,'empaquetado');
+  const tienda=p.destino==='Tienda/Delivery';
+  const hoja=p.enlace_hoja?`<a class="btn" href="${esc(p.enlace_hoja)}" target="_blank" rel="noopener">${tienda?'Ver este pedido en la hoja':'Abrir datos del envío en la hoja'}</a>
+    <div class="nota">Ábrelo con la cuenta de Google que tiene acceso a la hoja (si dice “necesitas acceso”, cambia de cuenta).</div>`:'';
+  const pie=e?`<div class="ok">✓ Empaquetado aprobado por ${esc(quien(e.aprobado_por))} · ${esc(fmtHora(e.aprobado_en))}</div>`:'';
+  const btn=(p.estado==='armado')?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Empaquetado">Aprobar Empaquetado</button>`:'';
+  const bloq=(!arm&&!e)?'<div class="nota"><b>🔒 Bloqueado:</b> primero se debe aprobar el Armado.</div>':'';
+  return `<div class="panel emp ${(!arm&&!e)?'bloq':''}"><h4>2 · EMPAQUETADO <small>${tienda?'Papel kraft':'Papel kraft o caja'}</small></h4>
+    <dl class="kv"><dt>Código</dt><dd><b>${esc(p.codigo)}</b></dd><dt>Lugar de entrega</dt><dd>${esc(p.lugar_entrega)}</dd>
+    <dt>Entrega</dt><dd>${esc(fmtCorta(p.fecha_entrega))}</dd></dl>
+    <div style="margin-top:8px">${tienda?'Saldo a escribir en el producto:':'Saldo (solo para ver):'}</div><div class="saldo">${esc(bs(p.saldo))}</div>
+    ${hoja}${bloq}${pie}${btn}</div>`;
+}
+function panelEntrega(p){
+  const req=requeridas(p), falt=faltantes(p), emp=!!etapaDe(p,'empaquetado');
+  const slots=req.map(t=>{
+    const f=fotoDe(p,t);
+    return `<div class="foto"><div class="t"><span>${esc(FOTO_NOMBRE[t])}</span><span>${f?'✓':'Falta'}</span></div>
+      <div class="vista" ${f?`data-act="ver-foto" data-ruta="${esc(f.ruta)}"`:''}>${f?`<img data-ruta="${esc(f.ruta)}" data-ver="${esc(f.creado_en||'')}" alt="${esc(FOTO_NOMBRE[t])}" hidden>`:'Sin foto'}</div>
+      <div class="bt"><button data-act="foto" data-id="${p.id}" data-tipo="${t}" data-cam="1">📷 Cámara</button><button data-act="foto" data-id="${p.id}" data-tipo="${t}">🖼 Galería</button>
+      ${f?`<button class="q" data-act="quitar-foto" data-id="${p.id}" data-tipo="${t}" aria-label="Quitar foto">🗑</button>`:''}</div></div>`;
+  }).join('');
+  let accion='';
+  if(p.estado==='entregado') accion=`<div class="ok">✓ Entregado</div>`;
+  else if(p.estado==='empaquetado') accion=`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Marcar Entregado">Marcar Entregado</button>
+    ${falt.length?`<div class="nota">Faltan fotos: ${esc(falt.map(t=>FOTO_NOMBRE[t]).join(', '))}</div>`:''}`;
+  else accion=`<div class="nota"><b>🔒</b> Se podrá marcar cuando el pedido esté Empaquetado.</div>`;
+  const manual=`<details style="margin-top:10px"><summary>Corregir estado manualmente</summary>
+    <select id="est-man" data-id="${p.id}" style="width:100%;padding:10px;border:2px solid #000;border-radius:10px;margin-top:6px">
+    ${ORDEN_ESTADOS.map(k=>`<option value="${k}" ${p.estado===k?'selected':''}>${ESTADO[k].t}</option>`).join('')}</select>
+    <div class="nota">La base de datos no deja saltarse etapas ni entregar sin fotos.</div></details>`;
+  return `<div class="panel ent ${emp||p.estado==='entregado'?'':''}"><h4>3 · ENTREGADO <small>${requeridas(p).length?'Fotos de comprobante':'No requiere fotos'}</small></h4>
+    ${req.length?`<div class="fotos">${slots}</div>`:'<div class="nota">Tienda / Delivery no lleva fotos.</div>'}${accion}${manual}</div>`;
+}
+function renderDetalle(conservar){
+  const el=$('#detalle'); const p=S.pedidos.find(x=>x.id===S.detalleId);
+  if(!p){ cerrarDetalle(); return; }
+  const top=conservar?el.scrollTop:0;
+  el.hidden=false;
+  el.innerHTML=`<div class="bar"><button data-act="cerrar" aria-label="Volver">←</button><b>${esc(p.codigo)}</b><span class="badge" style="color:#000;background:var(--${{pendiente:'pend',armado:'arm',empaquetado:'emp',entregado:'ent'}[p.estado]})">${esc(ESTADO[p.estado].t)}</span></div>
+    <div class="in"><div class="meta" style="margin-bottom:10px"><b>${esc(p.lugar_entrega)}</b> · Entrega ${esc(fmtCorta(p.fecha_entrega))} · ${esc((DESTINO[p.destino]||{}).t||'')}</div>
+    ${panelArmado(p)}${panelEmpaquetado(p)}${panelEntrega(p)}</div>`;
+  el.scrollTop=top;
+  pintarFotos(p);
+}
+async function pintarFotos(p){
+  const imgs=[...document.querySelectorAll('#detalle img[data-ruta]')]; if(!imgs.length) return;
+  const falta=imgs.filter(i=>!S.urls[i.dataset.ruta+'|'+i.dataset.ver]);
+  if(falta.length){
+    try{
+      const r=await sb.storage.from('fotos').createSignedUrls(falta.map(i=>i.dataset.ruta),3600);
+      if(r.data) r.data.forEach(x=>{ const im=falta.find(i=>i.dataset.ruta===x.path); if(im&&x.signedUrl) S.urls[im.dataset.ruta+'|'+im.dataset.ver]=x.signedUrl; });
+    }catch(e){}
+  }
+  imgs.forEach(i=>{ const u=S.urls[i.dataset.ruta+'|'+i.dataset.ver]; if(u){ i.src=u; i.hidden=false; i.onerror=()=>{i.hidden=true;}; } });
+}
+function abrirDetalle(id){
+  S.detalleId=id; renderDetalle(false);
+  if(!S.pushed){ history.pushState({d:1},''); S.pushed=true; }
+}
+function cerrarDetalle(){
+  if(S.pushed){ history.back(); return; }
+  S.detalleId=null; const el=$('#detalle'); if(el) el.hidden=true;
+}
+window.addEventListener('popstate',()=>{
+  S.pushed=false; S.detalleId=null;
+  const d=$('#detalle'); if(d) d.hidden=true;
+  const m=$('#modal'); if(m) m.hidden=true;
+  const v=$('#visor'); if(v) v.remove();
+  renderLista(); if(S.tab==='calendario') renderCalendario();
 });
-async function kvGet(k){ const db = await DB; return new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); }); }
-async function kvSet(k, v){ const db = await DB; return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
-const saveOrders = () => kvSet("orders", orders);
 
-// ---------- Utilidades ----------
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const hoy = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-let avisoT = null;
-function aviso(t){
-  const d = $("#dlg").open ? $("#avisoF") : $("#aviso");
-  d.textContent = t; d.style.display = "block";
-  clearTimeout(avisoT); avisoT = setTimeout(() => d.style.display = "none", 4500);
+/* ================= ACCIONES ================= */
+function confirmar(el,fn){
+  if(el.dataset.conf==='1'){ fn(); return; }
+  el.dataset.conf='1'; const txt=el.textContent; el.dataset.txt0=txt; el.classList.add('conf');
+  el.textContent='¿Confirmar? Toca otra vez';
+  setTimeout(()=>{ if(el.isConnected){ el.dataset.conf=''; el.classList.remove('conf'); el.textContent=el.dataset.txt0; } },3500);
 }
-const faltan = o => ["paquete","caja","factura"].filter(k => !o.fotos?.[k]);
-const msgFaltan = o => "Falta agregar foto: " + faltan(o).map(k => NOMBRES[k]).join(", ") + ". No se puede completar el pedido hasta tener las 3 fotos.";
+function sinConexion(){ if(S.offline||!navigator.onLine){ aviso('Sin conexión: por ahora solo puedes mirar.','err'); return true; } return false; }
 
-function reducir(source, w, h){
-  const s = Math.min(1, 900 / Math.max(w, h));
-  const c = document.createElement("canvas");
-  c.width = w * s; c.height = h * s;
-  c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.75);
+async function cambiarEstado(id,nuevo,conEtapa){
+  if(sinConexion()||S.busy) return;
+  const p=S.pedidos.find(x=>x.id===id); if(!p) return;
+  if(nuevo==='entregado'){ const f=faltantes(p); if(f.length){ aviso('Faltan fotos: '+f.map(t=>FOTO_NOMBRE[t]).join(', '),'err'); abrirDetalle(id); return; } }
+  if(nuevo==='empaquetado'&&!etapaDe(p,'armado')){ aviso('Primero debe aprobarse el Armado.','err'); return; }
+  S.busy=true;
+  try{
+    if(conEtapa && !etapaDe(p,conEtapa)){
+      const r=await sb.from('etapas').insert({pedido_id:id,etapa:conEtapa});
+      if(r.error && r.error.code!=='23505') throw r.error;
+    }
+    const r2=await sb.from('pedidos').update({estado:nuevo}).eq('id',id).select('id');
+    if(r2.error) throw r2.error;
+    if(!r2.data||!r2.data.length) throw new Error('No se pudo guardar el cambio.');
+    aviso({armado:'Armado aprobado ✓',empaquetado:'Empaquetado aprobado ✓',entregado:'Marcado como Entregado ✓',pendiente:'Estado: Pendiente'}[nuevo]||'Guardado');
+  }catch(e){ aviso(msgError(e),'err'); }
+  finally{ S.busy=false; try{ await cargar(); }catch(x){} renderTodo(); }
 }
-function comprimir(file){
-  return new Promise((res, rej) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const d = reducir(img, img.width, img.height); URL.revokeObjectURL(url); res(d); };
-    img.onerror = rej;
-    img.src = url;
+function avanzar(id){
+  const p=S.pedidos.find(x=>x.id===id); if(!p) return;
+  const dest=destinoAccion(p); if(!dest) return;
+  cambiarEstado(id,dest,dest==='entregado'?null:dest);
+}
+
+function reducir(file,max,q){
+  return new Promise((ok,ko)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth,h=img.naturalHeight; const k=Math.min(1,max/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+      c.toBlob(b=>{ URL.revokeObjectURL(url); b?ok(b):ko(new Error('No se pudo procesar la foto')); },'image/jpeg',q);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error('No se pudo leer la foto')); };
+    img.src=url;
   });
 }
-
-// ---------- Listas y filtros ----------
-function fillFilters(){
-  $("#fDest").innerHTML = '<option value="">Todos los destinos</option>' + cats.map(c => `<option>${esc(c)}</option>`).join("");
-  $("#fEst").innerHTML = '<option value="">Todos los estados</option>' + ESTADOS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
-  $("#fCat").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("");
-  $("#fEstado").innerHTML = ESTADOS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
-  const prods = [...new Set(orders.map(o => o.producto).filter(Boolean))];
-  $("#prodList").innerHTML = prods.map(p => `<option value="${esc(p)}">`).join("");
+function elegirFoto(id,tipo,camara){
+  if(sinConexion()) return;
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  if(camara) inp.setAttribute('capture','environment');
+  S.inp=inp;
+  inp.onchange=()=>{ if(inp.files&&inp.files[0]) subirFoto(id,tipo,inp.files[0]); };
+  inp.click();
+}
+async function subirFoto(id,tipo,file){
+  if(S.busy){ aviso('Espera un momento: se está guardando otra cosa.','err'); return; } S.busy=true; aviso('Subiendo foto…');
+  try{
+    const blob=await reducir(file,900,0.75), ruta=id+'/'+tipo+'.jpg';
+    const up=await sb.storage.from('fotos').upload(ruta,blob,{upsert:true,contentType:'image/jpeg'});
+    if(up.error) throw up.error;
+    const r=await sb.from('fotos').upsert({pedido_id:id,tipo:tipo,ruta:ruta,creado_en:new Date().toISOString()},{onConflict:'pedido_id,tipo'});
+    if(r.error) throw r.error;
+    aviso('Foto guardada ✓');
+  }catch(e){ aviso(msgError(e),'err'); }
+  finally{ S.busy=false; try{ await cargar(); }catch(x){} renderTodo(); }
+}
+async function quitarFoto(id,tipo){
+  if(sinConexion()||S.busy) return; const p=S.pedidos.find(x=>x.id===id); const f=p&&fotoDe(p,tipo); if(!f) return;
+  S.busy=true;
+  try{
+    await sb.storage.from('fotos').remove([f.ruta]);
+    const r=await sb.from('fotos').delete().eq('id',f.id); if(r.error) throw r.error;
+    aviso('Foto quitada');
+  }catch(e){ aviso(msgError(e),'err'); }
+  finally{ S.busy=false; try{ await cargar(); }catch(x){} renderTodo(); }
+}
+function verFoto(ruta){
+  const p=S.pedidos.find(x=>x.id===S.detalleId); const f=p&&p.fotos.find(x=>x.ruta===ruta); if(!f) return;
+  const u=S.urls[ruta+'|'+(f.creado_en||'')]; if(!u) return;
+  const v=document.createElement('div'); v.id='visor'; v.innerHTML=`<img src="${esc(u)}" alt=""><button data-act="cerrar-visor">✕</button>`;
+  document.body.appendChild(v);
 }
 
-const card = o => `
-<div class="card" style="background:${EST[o.estado].c}">
-  <div class="row" style="align-items:flex-start">
-    <div style="flex:1;min-width:0"><h3>${esc(o.guia)} · ${esc(o.cliente)}</h3></div>
-    <select class="sel" data-s="${esc(o.id)}" aria-label="Estado">
-      ${ESTADOS.map(([k, l]) => `<option value="${k}" ${o.estado === k ? "selected" : ""}>${l}</option>`).join("")}
-    </select>
-  </div>
-  <div class="meta">
-    <span class="badge">${esc(o.destino)}</span>${esc(o.producto || "Sin tipo de producto")}<br>
-    📅 ${esc(o.fecha)} ${esc(o.hora || "")} · Fotos ${3 - faltan(o).length}/3
-  </div>
-  ${o.notas ? `<div class="meta">📝 ${esc(o.notas)}</div>` : ""}
-  <div class="photos">${["paquete","caja","factura"].map(k => o.fotos?.[k] ? `<img src="${o.fotos[k]}" data-v="${esc(o.id)}|${k}" alt="${NOMBRES[k]}">` : "").join("")}</div>
-  <div style="margin-top:8px"><button data-e="${esc(o.id)}">Editar</button></div>
-</div>`;
-
-function render(){
-  const q = $("#q").value.toLowerCase(), fd = $("#fDest").value, fe = $("#fEst").value;
-  const list = orders
-    .filter(o => (!fd || o.destino === fd) && (!fe || o.estado === fe))
-    .filter(o => !q || [o.guia, o.cliente, o.producto, o.fecha].join(" ").toLowerCase().includes(q))
-    .sort((a, b) => (b.fecha + (b.hora || "")).localeCompare(a.fecha + (a.hora || "")));
-  $("#lista").innerHTML = list.length ? list.map(card).join("") : '<div class="empty">Sin pedidos</div>';
+/* ================= MENÚ, PERFIL, RESPALDO ================= */
+function abrirMenu(){
+  const m=$('#modal'); m.hidden=false;
+  m.innerHTML=`<div class="box"><h3>${esc(S.perfil?S.perfil.nombre:'')}</h3><div class="nota">${esc(S.user.email||'')}</div>
+    <label style="display:block;margin-top:10px;font-weight:700">Mi nombre<input id="mi-nombre" value="${esc(S.perfil?S.perfil.nombre:'')}" maxlength="30"></label>
+    <button class="btn" data-act="cambiar-nombre">Guardar nombre</button>
+    <button class="btn" data-act="exportar">Descargar respaldo del mes</button>
+    <button class="btn" data-act="cerrar-sesion">Cerrar sesión</button>
+    <button class="btn neg" data-act="cerrar-modal">Cerrar</button>
+    <div class="nota" style="text-align:center">Versión ${VERSION}${S.sincro?' · hoja sincronizada '+esc(fmtHora(S.sincro)):''}</div></div>`;
+}
+async function guardarNombre(nombre,errSel){
+  nombre=(nombre||'').trim(); if(!nombre){ if(errSel) $(errSel).textContent='Escribe tu nombre.'; return false; }
+  const r=await sb.from('perfiles').upsert({id:S.user.id,nombre:nombre},{onConflict:'id'});
+  if(r.error){ if(errSel) $(errSel).textContent=msgError(r.error); else aviso(msgError(r.error),'err'); return false; }
+  S.perfil={id:S.user.id,nombre:nombre}; S.perfiles[S.user.id]=nombre; return true;
+}
+function exportar(){
+  const datos={app:'Mr Gifts',exportado:new Date().toISOString(),anio:S.anio,mes:S.mes,
+    pedidos:S.pedidos.map(p=>({codigo:p.codigo,estado:p.estado,destino:p.destino,lugar_entrega:p.lugar_entrega,fecha_entrega:p.fecha_entrega,
+      etapas:p.etapas.map(e=>({etapa:e.etapa,aprobado_por:quien(e.aprobado_por),aprobado_en:e.aprobado_en})),
+      fotos:p.fotos.map(f=>({tipo:f.tipo,ruta:f.ruta}))}))};
+  const b=new Blob([JSON.stringify(datos,null,1)],{type:'application/json'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download='respaldo-mrgifts-'+S.anio+'-'+p2(S.mes)+'.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 
-// ---------- Calendario ----------
-function renderCal(){
-  const y = cur.getFullYear(), m = cur.getMonth();
-  $("#mes").textContent = cur.toLocaleDateString("es", {month:"long", year:"numeric"});
-  const start = (new Date(y, m, 1).getDay() + 6) % 7;
-  const dias = new Date(y, m + 1, 0).getDate();
-  const hoyS = hoy(new Date());
-  let h = ["L","M","X","J","V","S","D"].map(d => `<div class="dow">${d}</div>`).join("");
-  for (let i = 0; i < start; i++) h += "<div></div>";
-  for (let d = 1; d <= dias; d++){
-    const s = `${y}-${String(m + 1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    const n = orders.filter(o => o.fecha === s).length;
-    h += `<button class="day ${s === hoyS ? "today" : ""} ${s === selDay ? "sel" : ""}" data-d="${s}">${d}${n ? `<span class="dot">${n} env.</span>` : ""}</button>`;
+/* ================= EVENTOS ================= */
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const act=el.dataset.act;
+  if(act==='abrir'){ if(e.target.closest('button,a')) return; abrirDetalle(el.dataset.id); return; }
+  e.stopPropagation();
+  switch(act){
+    case 'login': return hacerLogin();
+    case 'guardar-nombre': if(await guardarNombre($('#nm').value,'#nm-err')) await arrancarApp(); return;
+    case 'avanzar': return confirmar(el,()=>avanzar(el.dataset.id));
+    case 'refresh': try{ await cargar(); renderTodo(); aviso(S.offline?'Sigues sin conexión.':'Actualizado ✓',S.offline?'err':''); }catch(x){ aviso(msgError(x),'err'); } return;
+    case 'menu': return abrirMenu();
+    case 'cerrar-modal': $('#modal').hidden=true; return;
+    case 'cambiar-nombre': if(await guardarNombre($('#mi-nombre').value)){ aviso('Nombre guardado ✓'); $('#modal').hidden=true; renderTodo(); } return;
+    case 'exportar': return exportar();
+    case 'cerrar-sesion': $('#modal').hidden=true; if(canal) sb.removeChannel(canal); canal=null; await sb.auth.signOut(); S.user=null; S.perfil=null; S.pedidos=[]; try{localStorage.removeItem('mrgifts_snap');}catch(x){} pantallaLogin(); return;
+    case 'tab': S.tab=el.dataset.tab; document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===el));
+      $('#v-pedidos').hidden=S.tab!=='pedidos'; $('#v-calendario').hidden=S.tab!=='calendario'; if(S.tab==='calendario') renderCalendario(); return;
+    case 'chip': S.estado=el.dataset.e; return renderLista();
+    case 'dia': S.diaSel=el.dataset.f; return renderCalendario();
+    case 'cal-mes': { let m=S.calM+Number(el.dataset.d), y=S.calY; if(m<1){m=12;y--;} if(m>12){m=1;y++;} S.calM=m; S.calY=y; return renderCalendario(); }
+    case 'cerrar': return cerrarDetalle();
+    case 'foto': return elegirFoto(el.dataset.id,el.dataset.tipo,!!el.dataset.cam);
+    case 'quitar-foto': return confirmar(el,()=>quitarFoto(el.dataset.id,el.dataset.tipo));
+    case 'ver-foto': return verFoto(el.dataset.ruta);
+    case 'cerrar-visor': { const v=$('#visor'); if(v) v.remove(); return; }
   }
-  $("#grid").innerHTML = h;
-  if (!selDay) selDay = hoyS;
-  const dia = orders.filter(o => o.fecha === selDay).sort((a, b) => (a.hora || "").localeCompare(b.hora || ""));
-  $("#selTit").textContent = "Envíos del " + selDay;
-  $("#diaLista").innerHTML = dia.length ? dia.map(card).join("") : '<div class="empty">No hay envíos este día</div>';
-}
-
-// ---------- Fotos ----------
-function renderPhotos(){
-  document.querySelectorAll(".ph").forEach(b => {
-    const k = b.dataset.k, img = b.querySelector("img");
-    img.src = photos[k] || "";
-    img.style.display = photos[k] ? "block" : "none";
-    b.querySelector("[data-cam]").textContent = photos[k] ? "📷 Repetir" : "📷 Cámara";
-  });
-}
-document.querySelectorAll(".ph").forEach(box => {
-  const k = box.dataset.k, inp = box.querySelector("input");
-  box.querySelector("[data-cam]").onclick = () => abrirCamara(k);
-  box.querySelector("[data-gal]").onclick = () => inp.click();
-  inp.onchange = async () => {
-    if (inp.files[0]) { photos[k] = await comprimir(inp.files[0]); inp.value = ""; renderPhotos(); }
-  };
 });
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){ clearTimeout(tFiltro); const v=e.target.value; tFiltro=setTimeout(()=>{ S.q=v; renderLista(); },180); }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='f-dest'){ S.destino=e.target.value; renderLista(); }
+  if(e.target.id==='est-man'){ const id=e.target.dataset.id, v=e.target.value; const p=S.pedidos.find(x=>x.id===id);
+    if(p&&v!==p.estado) cambiarEstado(id,v,null); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&($('#lg-pass')===document.activeElement||$('#lg-mail')===document.activeElement)) hacerLogin(); });
+window.addEventListener('online',()=>{ if(S.user) programarRecarga(); });
+window.addEventListener('offline',()=>{ if(S.user){ S.offline=true; renderCab(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.user&&$('#cab')) programarRecarga(); });
 
-// Cámara integrada: pide permiso al navegador y toma la foto dentro de la app
-async function abrirCamara(k){
-  camK = k;
-  $("#camMsg").textContent = "Abriendo cámara… acepta el permiso si el navegador lo pide.";
-  $("#cam").showModal();
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}, audio: false});
-    $("#vid").srcObject = stream;
-    $("#camMsg").textContent = "";
-  } catch (err) {
-    $("#camMsg").textContent = "No se pudo abrir la cámara (permiso denegado o no disponible en esta vista). Usa 🖼 Galería, o abre la app en el navegador del celular.";
+/* ================= ARRANQUE ================= */
+async function hacerLogin(){
+  const mail=($('#lg-mail').value||'').trim(), pass=$('#lg-pass').value||'', err=$('#lg-err');
+  if(!mail||!pass){ err.textContent='Escribe tu correo y tu contraseña.'; return; }
+  err.textContent='Entrando…';
+  const r=await sb.auth.signInWithPassword({email:mail,password:pass});
+  if(r.error){ err.textContent=/invalid login|credentials/i.test(r.error.message)?'Correo o contraseña incorrectos.':msgError(r.error); return; }
+  S.user=r.data.user; await entrar();
+}
+async function entrar(){
+  $('#app').innerHTML='<div class="cargando">Cargando…</div>';
+  try{
+    const r=await sb.from('perfiles').select('id,nombre').eq('id',S.user.id).maybeSingle();
+    if(r.error) throw r.error;
+    if(!r.data){ pantallaNombre(); return; }
+    S.perfil=r.data; await arrancarApp();
+  }catch(e){
+    const snap=leerSnap();
+    if(snap && !navigator.onLine){ S.perfil={id:S.user.id,nombre:'(sin conexión)'}; await arrancarApp(); }
+    else pantallaLogin(msgError(e));
   }
 }
-function pararCamara(){
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  $("#vid").srcObject = null;
+async function arrancarApp(){
+  armarCascaron();
+  try{ await cargar(); }catch(e){ aviso(msgError(e),'err'); }
+  renderTodo(); suscribir();
 }
-$("#cam").addEventListener("close", pararCamara);
-$("#camCancel").onclick = () => $("#cam").close();
-$("#snap").onclick = () => {
-  const v = $("#vid");
-  if (!stream || !v.videoWidth) { $("#camMsg").textContent = "Todavía no hay imagen de la cámara."; return; }
-  const c = $("#cv");
-  const d = reducir(v, v.videoWidth, v.videoHeight);
-  photos[camK] = d;
-  $("#cam").close();
-  renderPhotos();
-};
-
-// ---------- Formulario ----------
-function openForm(id){
-  editId = id || null;
-  const o = id ? orders.find(x => x.id === id) || {} : {};
-  $("#dlgTit").textContent = id ? "Editar pedido" : "Nuevo pedido";
-  $("#fEstado").value = o.estado || "pendiente";
-  $("#fGuia").value = o.guia || "";
-  $("#fCli").value = o.cliente || "";
-  $("#fProd").value = o.producto || "";
-  $("#fCat").value = o.destino || cats[0];
-  $("#fFecha").value = o.fecha || selDay || hoy(new Date());
-  $("#fHora").value = o.hora || "";
-  $("#fNotas").value = o.notas || "";
-  $("#borrar").style.display = id ? "" : "none";
-  armado = false;
-  $("#borrar").textContent = "Eliminar";
-  $("#borrar").style.background = "";
-  $("#borrar").style.color = "#dc2626";
-  $("#avisoF").style.display = "none";
-  photos = {...(o.fotos || {})};
-  renderPhotos();
-  $("#dlg").showModal();
-}
-
-$("#form").onsubmit = async e => {
-  e.preventDefault();
-  const o = {
-    id: editId || Date.now().toString(),
-    estado: $("#fEstado").value,
-    guia: $("#fGuia").value.trim(),
-    cliente: $("#fCli").value.trim(),
-    producto: $("#fProd").value.trim(),
-    destino: $("#fCat").value,
-    fecha: $("#fFecha").value,
-    hora: $("#fHora").value,
-    notas: $("#fNotas").value.trim(),
-    fotos: {...photos}
-  };
-  if (o.estado === "completado" && faltan(o).length){
-    aviso(msgFaltan(o));
-    return;
+async function iniciar(){
+  if(!window.supabase){
+    $('#app').innerHTML='<div class="cargando">No se pudo cargar la aplicación.<br>Conéctate a internet una vez y vuelve a abrirla.</div>'; return;
   }
-  if (orders.some(x => x.id !== o.id && x.guia.toLowerCase() === o.guia.toLowerCase())
-      ) aviso("Aviso: ya existe otro pedido con esa guía.");
-  orders = editId ? orders.map(x => x.id === editId ? o : x) : [...orders, o];
-  await saveOrders();
-  $("#dlg").close();
-  refresh();
-};
-
-let armado = false;
-$("#borrar").onclick = async () => {
-  if (!editId) return;
-  if (!armado){
-    armado = true;
-    $("#borrar").textContent = "¿Confirmar eliminar?";
-    $("#borrar").style.background = "#dc2626";
-    $("#borrar").style.color = "#fff";
-    return;
-  }
-  orders = orders.filter(o => o.id !== editId);
-  await saveOrders();
-  $("#dlg").close();
-  aviso("Pedido eliminado");
-  refresh();
-};
-$("#cancel").onclick = () => $("#dlg").close();
-
-// ---------- Cambio rápido de estado desde la tarjeta ----------
-async function setEstado(id, v){
-  const o = orders.find(x => x.id === id);
-  if (!o) return;
-  if (v === "completado" && faltan(o).length){
-    aviso(msgFaltan(o));
-    refresh();
-    return;
-  }
-  o.estado = v;
-  await saveOrders();
-  refresh();
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_OUT' && S.user){ S.user=null; setTimeout(()=>pantallaLogin('Tu sesión terminó. Entra de nuevo.'),0); } });
+  const r=await sb.auth.getSession();
+  S.user=r.data&&r.data.session?r.data.session.user:null;
+  if(S.user) await entrar(); else pantallaLogin();
 }
-
-async function handleClick(e){
-  const t = e.target;
-  if (t.dataset.e) return openForm(t.dataset.e);
-  if (t.dataset.v){
-    const [id, k] = t.dataset.v.split("|");
-    const o = orders.find(x => x.id === id);
-    $("#big").src = o.fotos[k];
-    $("#viewer").showModal();
-  }
-}
-function handleChange(e){
-  if (e.target.dataset.s) setEstado(e.target.dataset.s, e.target.value);
-}
-for (const id of ["#lista", "#diaLista"]){
-  $(id).onclick = handleClick;
-  $(id).onchange = handleChange;
-}
-$("#grid").onclick = e => {
-  const b = e.target.closest("[data-d]");
-  if (!b) return;
-  selDay = b.dataset.d;
-  renderCal();
-};
-
-// ---------- Navegación y búsqueda ----------
-$("#q").oninput = render;
-$("#fDest").onchange = render;
-$("#fEst").onchange = render;
-$("#nuevo").onclick = () => openForm();
-$("#prev").onclick = () => { cur.setMonth(cur.getMonth() - 1); renderCal(); };
-$("#next").onclick = () => { cur.setMonth(cur.getMonth() + 1); renderCal(); };
-$("#tabP").onclick = () => showTab("P");
-$("#tabC").onclick = () => showTab("C");
-function showTab(t){
-  $("#vPedidos").classList.toggle("hidden", t !== "P");
-  $("#vCal").classList.toggle("hidden", t !== "C");
-  $("#tabP").className = t === "P" ? "p" : "";
-  $("#tabC").className = t === "C" ? "p" : "";
-  $("#nuevo").style.display = t === "P" ? "" : "none";
-  if (t === "C") renderCal();
-}
-
-function refresh(){ fillFilters(); render(); renderCal(); }
-
-// ---------- Inicio ----------
-(async () => {
-  orders = ((await kvGet("orders")) || []).map(o => ({
-    ...o,
-    estado: o.estado || (o.completado ? "completado" : "pendiente")
-  }));
-  cats = (await kvGet("cats")) || [...CATS0];
-  refresh();
-  showTab("P");
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+iniciar();
 })();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
