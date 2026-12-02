@@ -2,7 +2,7 @@
 // - NUNCA toca las peticiones a Supabase (datos y fotos siempre vienen de internet).
 // - Archivos de la app: primero internet, y si no hay, la copia guardada (así los cambios llegan solos).
 // - Librería de Supabase (CDN): se guarda una vez y se reutiliza.
-const CACHE = "mrgifts-v3";
+const CACHE = "mrgifts-v4";
 const LIBRERIA = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.101.0/dist/umd/supabase.js";
 const ARCHIVOS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 

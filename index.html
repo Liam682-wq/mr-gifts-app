@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Mr Gifts Administracion</title>
 <style>
-:root{--pend:#e5e7eb;--arm:#fde68a;--emp:#86efac;--ent:#7dd3fc;--bg:#f4f5f7;--rojo:#b91c1c}
+:root{--esp:#ffffff;--pend:#cdbff0;--prc:#fde68a;--arm:#d9f99d;--emp:#86efac;--ent:#7dd3fc;--cer:#fca5a5;--bg:#f4f5f7;--rojo:#b91c1c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
@@ -36,8 +36,13 @@ main{padding:10px 12px 90px;max-width:760px;margin:0 auto}
 .chip.on{box-shadow:0 0 0 2px #000 inset}
 .chip i{font-style:normal;background:#000;color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px}
 /* Tarjetas */
-.card{border:2px solid #000;border-radius:14px;padding:12px;margin-bottom:10px;background:var(--pend)}
-.card.armado{background:var(--arm)}.card.empaquetado{background:var(--emp)}.card.entregado{background:var(--ent)}.card.pendiente{background:var(--pend)}
+.card{border:2px solid #000;border-radius:14px;padding:12px;margin-bottom:10px;background:var(--esp)}
+.card.espera{background:var(--esp)}.card.pendiente{background:var(--pend)}.card.armando{background:var(--prc)}.card.armado{background:var(--arm)}.card.empaquetado{background:var(--emp)}.card.entregado{background:var(--ent)}.card.cerrado{background:var(--cer)}
+.sync{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.sync span{flex:1;color:#374151}
+.sync button{flex:none;border:2px solid #000;border-radius:10px;background:#fff;font-weight:800;padding:8px 10px}
+.sync button[disabled]{opacity:.5}
+.mk{font-size:13px}
 .c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .cod{font-size:19px;font-weight:800}
 .badge{border:2px solid #000;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;background:#fff;white-space:nowrap}
@@ -72,7 +77,7 @@ h3.sec{margin:14px 2px 8px;font-size:16px}
 .sheet .in{padding:12px;max-width:760px;margin:0 auto}
 .panel{background:#fff;border:2px solid #000;border-radius:14px;padding:12px;margin-bottom:12px}
 .panel h4{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.panel.arm h4{background:var(--arm)}.panel.emp h4{background:var(--emp)}.panel.ent h4{background:var(--ent)}
+.panel.arm h4{background:var(--prc)}.panel.emp h4{background:var(--emp)}.panel.ent h4{background:var(--ent)}
 .panel h4{margin:-12px -12px 10px;padding:10px 12px;border-bottom:2px solid #000;border-radius:12px 12px 0 0}
 .panel.bloq{opacity:.55}
 .prod{border:2px solid #000;border-radius:10px;padding:8px;margin-bottom:8px}
@@ -126,15 +131,28 @@ h3.sec{margin:14px 2px 8px;font-size:16px}
 /* ================= CONFIGURACIÓN (datos públicos) ================= */
 const SUPABASE_URL = 'https://lpbrddphsuvxnssgszkb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ZTb7eylsX1Qc81AVZoJ5bQ_hYe5zaNT';
-const VERSION = '3.0';
+const VERSION = '4.0';
 
+// Estados que ve el equipo (mezcla de lo que dice la hoja por colores y lo que se aprobó en la app)
 const ESTADO = {
-  pendiente:  {t:'Pendiente'},
-  armado:     {t:'Armado'},
-  empaquetado:{t:'Empaquetado'},
-  entregado:  {t:'Entregado'}
+  espera:     {t:'En espera',   v:'esp'},
+  pendiente:  {t:'Pendiente',   v:'pend'},
+  armando:    {t:'En proceso',  v:'prc'},
+  armado:     {t:'Armado',      v:'arm'},
+  empaquetado:{t:'Empaquetado', v:'emp'},
+  entregado:  {t:'Entregado',   v:'ent'},
+  cerrado:    {t:'Cerrado',     v:'cer'}
 };
-const ORDEN_ESTADOS = ['pendiente','armado','empaquetado','entregado'];
+const ORDEN_ESTADOS = ['espera','pendiente','armando','armado','empaquetado','entregado','cerrado'];
+const RANK = {espera:0,pendiente:1,armando:2,armado:3,empaquetado:4,entregado:5,cerrado:6};
+const ESTADOS_APP = ['pendiente','armado','empaquetado','entregado'];   // los que se guardan desde la app
+const SYNC_URL = 'https://script.google.com/macros/s/AKfycbzSmKnN7sd_jdqN0N3aaIEqSlyunoOyaSIew_2oOo5Pwb89vtlaGX90JdPXNj5DXUhr/exec';   // dirección de la aplicación web del script de Google (se completa al publicarla)
+// Estado final: manda el más avanzado entre lo aprobado en la app y lo que dicen los colores de la hoja.
+function efectivo(p){
+  const ra={pendiente:0,armado:3,empaquetado:4,entregado:5}[p.estado]||0;
+  const h=p.estado_hoja&&RANK[p.estado_hoja]!=null?p.estado_hoja:'pendiente';
+  return ra>RANK[h]?p.estado:h;
+}
 const DESTINO = {
   'Tienda/Delivery':{t:'Tienda / Delivery', fotos:[]},
   'Paqueteria':     {t:'Paquetería',        fotos:['paquete','factura']},
@@ -191,7 +209,7 @@ const faltantes = p => requeridas(p).filter(t=>!fotoDe(p,t));
 const quien = id => S.perfiles[id] || 'alguien';
 
 function indice(p){
-  const partes=[p.codigo,p.lugar_entrega,(DESTINO[p.destino]||{}).t,p.dia_entrega,p.fecha_entrega,fmtCorta(p.fecha_entrega),p.estado];
+  const partes=[p.codigo,p.lugar_entrega,(DESTINO[p.destino]||{}).t,p.dia_entrega,p.fecha_entrega,fmtCorta(p.fecha_entrega),ESTADO[efectivo(p)].t];
   (p.productos_pedido||[]).forEach(x=>partes.push(x.nombre_o_diseno,x.modelo,x.codigo_producto,x.llavero,x.color,x.diseno_o_color));
   const texto=norm(partes.filter(Boolean).join(' '));
   return {texto, palabras:texto.split(/[^a-z0-9]+/).filter(Boolean)};
@@ -254,12 +272,12 @@ function puntuar(idx,tokens){
   }
   return total;
 }
-function grupo(p){ return p.estado==='entregado'?2:(p.fecha_entrega<hoyStr()?1:0); }
-const NOMBRE_GRUPO=['Para hoy y próximos días','Atrasados (fecha ya pasada)','Entregados'];
+function grupo(p){ const e=efectivo(p); return e==='cerrado'?3:e==='entregado'?2:e==='espera'?1:0; }
+const NOMBRE_GRUPO=['Para hoy y en trabajo','En espera (todavía no toca)','Entregados','Cerrados (entregados y pagados)'];
 function comparar(a,b){
   const ga=grupo(a), gb=grupo(b);
   if(ga!==gb) return ga-gb;
-  if(a.fecha_entrega!==b.fecha_entrega){ const r=a.fecha_entrega<b.fecha_entrega?-1:1; return ga===0?r:-r; }
+  if(a.fecha_entrega!==b.fecha_entrega){ const r=a.fecha_entrega<b.fecha_entrega?-1:1; return ga>=2?-r:r; }
   return a.numero-b.numero;
 }
 function filtrar(){
@@ -292,6 +310,7 @@ function armarCascaron(){
   <nav class="tabs"><button data-act="tab" data-tab="pedidos" class="on">Pedidos</button><button data-act="tab" data-tab="calendario">Calendario</button></nav>
   <main>
     <section id="v-pedidos">
+      <div class="sync"><span id="sync-txt"></span><button data-act="sync" id="sync-btn">⟳ Actualizar desde la hoja</button></div>
       <div class="filtros"><input id="q" type="search" placeholder="Buscar código, producto, color, lugar…" autocomplete="off">
         <select id="f-dest"><option value="">Todos los destinos</option><option value="Tienda/Delivery">Tienda / Delivery</option><option value="Paqueteria">Paquetería</option><option value="Departamental">Departamental</option></select></div>
       <div id="chips"></div><div id="lista"></div>
@@ -303,27 +322,34 @@ function armarCascaron(){
 }
 
 /* ================= TARJETAS ================= */
-function etiquetaAccion(p){
-  return {pendiente:'Aprobar Armado',armado:'Aprobar Empaquetado',empaquetado:'Marcar Entregado'}[p.estado]||'';
-}
-function destinoAccion(p){ return {pendiente:'armado',armado:'empaquetado',empaquetado:'entregado'}[p.estado]; }
+const SIGUIENTE={espera:'armado',pendiente:'armado',armando:'armado',armado:'empaquetado',empaquetado:'entregado'};
+const TXT_ACCION={armado:'Aprobar Armado',empaquetado:'Aprobar Empaquetado',entregado:'Marcar Entregado'};
+function destinoAccion(p){ return SIGUIENTE[efectivo(p)]; }
+function etiquetaAccion(p){ return TXT_ACCION[destinoAccion(p)]||''; }
 function resumenProductos(p){
   const ps=p.productos_pedido; if(!ps.length) return 'Sin productos';
   const a=ps[0]; const nom=(a.nombre_o_diseno||'').split('\n')[0].slice(0,45);
   const linea=[a.cantidad!=null?a.cantidad+'×':'',a.modelo,a.llavero?(a.llavero==='CON'?'con llavero':'sin llavero'):''].filter(Boolean).join(' ');
   return esc([linea,nom].filter(Boolean).join(' · '))+(ps.length>1?` <b>(+${ps.length-1} más)</b>`:'');
 }
+function estadoEtapa(p,etapa,minRango){
+  const et=etapaDe(p,etapa), ef=efectivo(p);
+  if(et) return '✓ '+esc(quien(et.aprobado_por));
+  if(RANK[ef]>=minRango) return '✓ según la hoja';
+  if(etapa==='armado'&&ef==='armando') return '⏳ en proceso';
+  return '○';
+}
 function progreso(p){
-  const a=etapaDe(p,'armado'), e=etapaDe(p,'empaquetado'), req=requeridas(p);
+  const req=requeridas(p);
   const f=req.length?` · Fotos ${req.length-faltantes(p).length}/${req.length}`:'';
-  return `Armado ${a?'✓ '+esc(quien(a.aprobado_por)):'○'} · Empaq. ${e?'✓ '+esc(quien(e.aprobado_por)):'○'}${f}`;
+  return `Armado ${estadoEtapa(p,'armado',3)} · Empaq. ${estadoEtapa(p,'empaquetado',4)}${f}`;
 }
 function tarjeta(p){
-  const info=ESTADO[p.estado]||ESTADO.pendiente;
-  const acc=p.estado==='entregado'
+  const ef=efectivo(p), info=ESTADO[ef];
+  const acc=ef==='cerrado'?'<div class="hecho">✓ Entregado y pagado</div>':ef==='entregado'
     ?'<div class="hecho">✓ Entregado</div>'
     :`<button class="accion" data-act="avanzar" data-id="${p.id}" data-txt="${esc(etiquetaAccion(p))}">${esc(etiquetaAccion(p))}</button>`;
-  return `<article class="card ${p.estado}" data-act="abrir" data-id="${p.id}">
+  return `<article class="card ${ef}" data-act="abrir" data-id="${p.id}">
     <div class="c-top"><div><div class="cod">${esc(p.codigo)}</div><span class="lugar">${esc(p.lugar_entrega)}</span></div>
     <span class="badge">${esc(info.t)}</span></div>
     <div class="meta">Entrega: <b>${esc(fmtCorta(p.fecha_entrega))}</b> · ${esc((DESTINO[p.destino]||{}).t||'')}</div>
@@ -332,6 +358,21 @@ function tarjeta(p){
 }
 
 /* ================= RENDER ================= */
+function renderSync(){ const t=$('#sync-txt'); if(t) t.textContent=S.sincro?'Hoja leída: '+fmtHora(S.sincro):'Aún no se ha leído la hoja'; }
+async function actualizarDesdeHoja(){
+  if(sinConexion()) return;
+  if(!/^https:\/\/script\.google\.com\//.test(SYNC_URL)){ aviso('Falta conectar el botón con la hoja (lo configura quien administra la app).','err'); return; }
+  const btn=$('#sync-btn'); if(btn){ btn.disabled=true; btn.textContent='Leyendo la hoja… (unos segundos)'; }
+  try{
+    const ses=await sb.auth.getSession(); const token=ses.data&&ses.data.session?ses.data.session.access_token:'';
+    const resp=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:'sincronizar',token:token})});
+    const r=await resp.json();
+    if(!r.ok) throw new Error(r.error||'No se pudo leer la hoja.');
+    await cargar(); renderTodo();
+    aviso(r.omitido?r.mensaje:'Hoja actualizada ✓ ('+r.pedidos+' pedidos)');
+  }catch(e){ aviso(msgError(e),'err'); }
+  finally{ const b=$('#sync-btn'); if(b){ b.disabled=false; b.textContent='⟳ Actualizar desde la hoja'; } }
+}
 function renderCab(){
   const mesTxt=S.anio?MESES[S.mes-1]+' '+S.anio:'sin pedidos';
   $('#sub').textContent=(S.perfil?S.perfil.nombre+' · ':'')+mesTxt+(S.sincro?' · hoja: '+fmtHora(S.sincro):'');
@@ -339,12 +380,12 @@ function renderCab(){
   if(S.offline){ off.hidden=false; off.textContent='Sin conexión: solo puedes mirar. Datos de '+fmtHora(S.snapT)+'.'; } else off.hidden=true;
 }
 function renderLista(){
-  const {arr}=filtrar();
-  const cnt={'':arr.length,pendiente:0,armado:0,empaquetado:0,entregado:0};
-  arr.forEach(x=>{cnt[x.p.estado]=(cnt[x.p.estado]||0)+1;});
+  const {arr}=filtrar(); const buscando=!!S.q.trim();
+  const cnt={'':0}; ORDEN_ESTADOS.forEach(k=>{cnt[k]=0;});
+  arr.forEach(x=>{ const e=efectivo(x.p); cnt[e]++; if(buscando||e!=='cerrado') cnt['']++; });
   const chip=(k,t)=>`<button class="chip ${S.estado===k?'on':''}" data-act="chip" data-e="${k}">${t}<i>${cnt[k]||0}</i></button>`;
-  $('#chips').innerHTML=chip('','Todos')+ORDEN_ESTADOS.map(k=>chip(k,ESTADO[k].t)).join('');
-  let lst=arr.filter(x=>!S.estado||x.p.estado===S.estado);
+  $('#chips').innerHTML=chip('','Todos')+ORDEN_ESTADOS.map(k=>chip(k,k==='cerrado'?'Cerrados':ESTADO[k].t)).join('');
+  let lst=arr.filter(x=>S.estado?efectivo(x.p)===S.estado:(buscando||efectivo(x.p)!=='cerrado'));
   if(S.q.trim()) lst.sort((a,b)=>b.s-a.s||comparar(a.p,b.p)); else lst.sort((a,b)=>comparar(a.p,b.p));
   let ult=-1;
   const html=lst.map(x=>{ let h=''; if(!S.q.trim()){ const g=grupo(x.p); if(g!==ult){ ult=g; const n=lst.filter(y=>grupo(y.p)===g).length; h=`<h3 class="sec">${NOMBRE_GRUPO[g]} (${n})</h3>`; } } return h+tarjeta(x.p); }).join('');
@@ -361,7 +402,7 @@ function renderCalendario(){
   ['L','M','M','J','V','S','D'].forEach(d=>{h+=`<div class="dn">${d}</div>`;});
   for(let i=0;i<off;i++) h+='<button class="vacia"></button>';
   for(let d=1;d<=nd;d++){
-    const f=clave+'-'+p2(d), l=porDia[f]||[]; const todo=l.length&&l.every(x=>x.estado==='entregado');
+    const f=clave+'-'+p2(d), l=(porDia[f]||[]).filter(x=>efectivo(x)!=='cerrado'); const todo=l.length&&l.every(x=>efectivo(x)==='entregado');
     h+=`<button data-act="dia" data-f="${f}" class="${f===hoy?'hoy ':''}${f===S.diaSel?'sel ':''}${todo?'todo':''}">${d}${l.length?`<span class="n">${l.length}</span>`:''}</button>`;
   }
   h+='</div>'; $('#cal').innerHTML=h;
@@ -372,38 +413,42 @@ function renderCalendario(){
 }
 function renderTodo(){
   if(!$('#cab')) return;
-  renderCab(); renderLista(); if(S.tab==='calendario') renderCalendario();
+  renderCab(); renderSync(); renderLista(); if(S.tab==='calendario') renderCalendario();
   if(S.detalleId) renderDetalle(true);
 }
 
 /* ================= DETALLE ================= */
+function mk(x,campo){ const m=x.marcas&&x.marcas[campo]; return m==='verde'?' <span class="mk">✓ listo</span>':m==='amarillo'?' <span class="mk">⏳ en proceso</span>':''; }
 function panelArmado(p){
-  const a=etapaDe(p,'armado');
+  const a=etapaDe(p,'armado'), ef=efectivo(p);
   const prods=p.productos_pedido.map((x,i)=>`<div class="prod"><div class="num">Producto ${i+1} de ${p.productos_pedido.length}</div>
-    <dl class="kv"><dt>Nombre o diseño</dt><dd>${esc(x.nombre_o_diseno)||'—'}</dd>
-    <dt>Modelo</dt><dd>${esc([x.modelo,x.codigo_producto].filter(Boolean).join(' · '))||'—'}</dd>
-    <dt>Llavero</dt><dd>${esc(x.llavero)||'—'}</dd><dt>Color</dt><dd>${esc(x.color)||'—'}</dd>
-    <dt>Cantidad</dt><dd>${x.cantidad!=null?esc(x.cantidad):'—'}</dd><dt>Diseño o color</dt><dd>${esc(x.diseno_o_color)||'—'}</dd></dl></div>`).join('')||'<div class="vacio">Sin productos.</div>';
-  const pie=a?`<div class="ok">✓ Armado aprobado por ${esc(quien(a.aprobado_por))} · ${esc(fmtHora(a.aprobado_en))}</div>`:'';
-  const btn=(p.estado==='pendiente')?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Armado">Aprobar Armado</button>`:'';
+    <dl class="kv"><dt>Nombre o diseño</dt><dd>${esc(x.nombre_o_diseno)||'—'}${mk(x,'nombre')}</dd>
+    <dt>Modelo</dt><dd>${esc([x.modelo,x.codigo_producto].filter(Boolean).join(' · '))||'—'}${mk(x,'modelo')}</dd>
+    <dt>Llavero</dt><dd>${esc(x.llavero)||'—'}${mk(x,'llavero')}</dd><dt>Color</dt><dd>${esc(x.color)||'—'}${mk(x,'color')}</dd>
+    <dt>Cantidad</dt><dd>${x.cantidad!=null?esc(x.cantidad):'—'}${mk(x,'cantidad')}</dd><dt>Diseño o color</dt><dd>${esc(x.diseno_o_color)||'—'}${mk(x,'diseno')}</dd></dl></div>`).join('')||'<div class="vacio">Sin productos.</div>';
+  let pie='';
+  if(a) pie=`<div class="ok">✓ Armado aprobado por ${esc(quien(a.aprobado_por))} · ${esc(fmtHora(a.aprobado_en))}</div>`;
+  else if(RANK[ef]>=3) pie='<div class="ok">✓ Armado aprobado según la hoja</div>';
+  else if(ef==='armando') pie='<div class="nota"><b>⏳ En proceso</b> según la hoja (NOMBRE O DISEÑO en amarillo).</div>';
+  const btn=(RANK[ef]<3)?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Armado">Aprobar Armado</button>`:'';
   return `<div class="panel arm"><h4>1 · ARMADO <small>Verifica que tenga todo lo del pedido</small></h4>${prods}${pie}${btn}</div>`;
 }
 function panelEmpaquetado(p){
-  const arm=!!etapaDe(p,'armado'), e=etapaDe(p,'empaquetado');
+  const ef=efectivo(p), arm=RANK[ef]>=3, e=etapaDe(p,'empaquetado');
   const tienda=p.destino==='Tienda/Delivery';
   const hoja=p.enlace_hoja?`<a class="btn" href="${esc(p.enlace_hoja)}" target="_blank" rel="noopener">${tienda?'Ver este pedido en la hoja':'Abrir datos del envío en la hoja'}</a>
     <div class="nota">Ábrelo con la cuenta de Google que tiene acceso a la hoja (si dice “necesitas acceso”, cambia de cuenta).</div>`:'';
-  const pie=e?`<div class="ok">✓ Empaquetado aprobado por ${esc(quien(e.aprobado_por))} · ${esc(fmtHora(e.aprobado_en))}</div>`:'';
-  const btn=(p.estado==='armado')?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Empaquetado">Aprobar Empaquetado</button>`:'';
-  const bloq=(!arm&&!e)?'<div class="nota"><b>🔒 Bloqueado:</b> primero se debe aprobar el Armado.</div>':'';
-  return `<div class="panel emp ${(!arm&&!e)?'bloq':''}"><h4>2 · EMPAQUETADO <small>${tienda?'Papel kraft':'Papel kraft o caja'}</small></h4>
+  const pie=e?`<div class="ok">✓ Empaquetado aprobado por ${esc(quien(e.aprobado_por))} · ${esc(fmtHora(e.aprobado_en))}</div>`:(RANK[ef]>=4?'<div class="ok">✓ Empaquetado aprobado según la hoja</div>':'');
+  const btn=(ef==='armado')?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Empaquetado">Aprobar Empaquetado</button>`:'';
+  const bloq=(!arm)?'<div class="nota"><b>🔒 Bloqueado:</b> primero se debe aprobar el Armado.</div>':'';
+  return `<div class="panel emp ${(!arm)?'bloq':''}"><h4>2 · EMPAQUETADO <small>${tienda?'Papel kraft':'Papel kraft o caja'}</small></h4>
     <dl class="kv"><dt>Código</dt><dd><b>${esc(p.codigo)}</b></dd><dt>Lugar de entrega</dt><dd>${esc(p.lugar_entrega)}</dd>
     <dt>Entrega</dt><dd>${esc(fmtCorta(p.fecha_entrega))}</dd></dl>
     <div style="margin-top:8px">${tienda?'Saldo a escribir en el producto:':'Saldo (solo para ver):'}</div><div class="saldo">${esc(bs(p.saldo))}</div>
     ${hoja}${bloq}${pie}${btn}</div>`;
 }
 function panelEntrega(p){
-  const req=requeridas(p), falt=faltantes(p), emp=!!etapaDe(p,'empaquetado');
+  const req=requeridas(p), falt=faltantes(p), ef=efectivo(p), emp=RANK[ef]>=4;
   const slots=req.map(t=>{
     const f=fotoDe(p,t);
     return `<div class="foto"><div class="t"><span>${esc(FOTO_NOMBRE[t])}</span><span>${f?'✓':'Falta'}</span></div>
@@ -412,14 +457,15 @@ function panelEntrega(p){
       ${f?`<button class="q" data-act="quitar-foto" data-id="${p.id}" data-tipo="${t}" aria-label="Quitar foto">🗑</button>`:''}</div></div>`;
   }).join('');
   let accion='';
-  if(p.estado==='entregado') accion=`<div class="ok">✓ Entregado</div>`;
-  else if(p.estado==='empaquetado') accion=`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Marcar Entregado">Marcar Entregado</button>
+  if(ef==='cerrado') accion=`<div class="ok">✓ Entregado y pagado (cerrado en la hoja)</div>`;
+  else if(ef==='entregado') accion=`<div class="ok">✓ Entregado</div>`;
+  else if(ef==='empaquetado') accion=`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Marcar Entregado">Marcar Entregado</button>
     ${falt.length?`<div class="nota">Faltan fotos: ${esc(falt.map(t=>FOTO_NOMBRE[t]).join(', '))}</div>`:''}`;
   else accion=`<div class="nota"><b>🔒</b> Se podrá marcar cuando el pedido esté Empaquetado.</div>`;
-  const manual=`<details style="margin-top:10px"><summary>Corregir estado manualmente</summary>
+  const manual=`<details style="margin-top:10px"><summary>Corregir el estado de la app (si te equivocaste)</summary>
     <select id="est-man" data-id="${p.id}" style="width:100%;padding:10px;border:2px solid #000;border-radius:10px;margin-top:6px">
-    ${ORDEN_ESTADOS.map(k=>`<option value="${k}" ${p.estado===k?'selected':''}>${ESTADO[k].t}</option>`).join('')}</select>
-    <div class="nota">La base de datos no deja saltarse etapas ni entregar sin fotos.</div></details>`;
+    ${ESTADOS_APP.map(k=>`<option value="${k}" ${p.estado===k?'selected':''}>${ESTADO[k].t}</option>`).join('')}</select>
+    <div class="nota">Si la hoja está más adelantada, manda la hoja. La base de datos no deja saltarse etapas ni entregar sin fotos.</div></details>`;
   return `<div class="panel ent ${emp||p.estado==='entregado'?'':''}"><h4>3 · ENTREGADO <small>${requeridas(p).length?'Fotos de comprobante':'No requiere fotos'}</small></h4>
     ${req.length?`<div class="fotos">${slots}</div>`:'<div class="nota">Tienda / Delivery no lleva fotos.</div>'}${accion}${manual}</div>`;
 }
@@ -428,7 +474,7 @@ function renderDetalle(conservar){
   if(!p){ cerrarDetalle(); return; }
   const top=conservar?el.scrollTop:0;
   el.hidden=false;
-  el.innerHTML=`<div class="bar"><button data-act="cerrar" aria-label="Volver">←</button><b>${esc(p.codigo)}</b><span class="badge" style="color:#000;background:var(--${{pendiente:'pend',armado:'arm',empaquetado:'emp',entregado:'ent'}[p.estado]})">${esc(ESTADO[p.estado].t)}</span></div>
+  el.innerHTML=`<div class="bar"><button data-act="cerrar" aria-label="Volver">←</button><b>${esc(p.codigo)}</b><span class="badge" style="color:#000;background:var(--${ESTADO[efectivo(p)].v})">${esc(ESTADO[efectivo(p)].t)}</span></div>
     <div class="in"><div class="meta" style="margin-bottom:10px"><b>${esc(p.lugar_entrega)}</b> · Entrega ${esc(fmtCorta(p.fecha_entrega))} · ${esc((DESTINO[p.destino]||{}).t||'')}</div>
     ${panelArmado(p)}${panelEmpaquetado(p)}${panelEntrega(p)}</div>`;
   el.scrollTop=top;
@@ -474,7 +520,7 @@ async function cambiarEstado(id,nuevo,conEtapa){
   if(sinConexion()||S.busy) return;
   const p=S.pedidos.find(x=>x.id===id); if(!p) return;
   if(nuevo==='entregado'){ const f=faltantes(p); if(f.length){ aviso('Faltan fotos: '+f.map(t=>FOTO_NOMBRE[t]).join(', '),'err'); abrirDetalle(id); return; } }
-  if(nuevo==='empaquetado'&&!etapaDe(p,'armado')){ aviso('Primero debe aprobarse el Armado.','err'); return; }
+  if(nuevo==='empaquetado'&&!etapaDe(p,'armado')&&RANK[p.estado_hoja||'pendiente']<3){ aviso('Primero debe aprobarse el Armado.','err'); return; }
   S.busy=true;
   try{
     if(conEtapa && !etapaDe(p,conEtapa)){
@@ -550,6 +596,7 @@ function abrirMenu(){
     <label style="display:block;margin-top:10px;font-weight:700">Mi nombre<input id="mi-nombre" value="${esc(S.perfil?S.perfil.nombre:'')}" maxlength="30"></label>
     <button class="btn" data-act="cambiar-nombre">Guardar nombre</button>
     <button class="btn" data-act="exportar">Descargar respaldo del mes</button>
+    <button class="btn" data-act="sync-menu">Actualizar desde la hoja</button>
     <button class="btn" data-act="cerrar-sesion">Cerrar sesión</button>
     <button class="btn neg" data-act="cerrar-modal">Cerrar</button>
     <div class="nota" style="text-align:center">Versión ${VERSION}${S.sincro?' · hoja sincronizada '+esc(fmtHora(S.sincro)):''}</div></div>`;
@@ -580,6 +627,8 @@ document.addEventListener('click',async e=>{
     case 'login': return hacerLogin();
     case 'guardar-nombre': if(await guardarNombre($('#nm').value,'#nm-err')) await arrancarApp(); return;
     case 'avanzar': return confirmar(el,()=>avanzar(el.dataset.id));
+    case 'sync': return actualizarDesdeHoja();
+    case 'sync-menu': $('#modal').hidden=true; return actualizarDesdeHoja();
     case 'refresh': try{ await cargar(); renderTodo(); aviso(S.offline?'Sigues sin conexión.':'Actualizado ✓',S.offline?'err':''); }catch(x){ aviso(msgError(x),'err'); } return;
     case 'menu': return abrirMenu();
     case 'cerrar-modal': $('#modal').hidden=true; return;
