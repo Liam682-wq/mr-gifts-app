@@ -43,6 +43,8 @@ main{padding:10px 12px 90px;max-width:760px;margin:0 auto}
 .sync button{flex:none;border:2px solid #000;border-radius:10px;background:#fff;font-weight:800;padding:8px 10px}
 .sync button[disabled]{opacity:.5}
 .mk{font-size:13px}
+.tk{display:inline-block;margin-left:6px;min-height:34px;padding:2px 10px;border:2px solid #000;border-radius:999px;background:#fff;font-size:13px;font-weight:700;vertical-align:middle}
+.tk.on{background:#86efac}
 .c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .cod{font-size:19px;font-weight:800}
 .badge{border:2px solid #000;border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;background:#fff;white-space:nowrap}
@@ -131,7 +133,7 @@ h3.sec{margin:14px 2px 8px;font-size:16px}
 /* ================= CONFIGURACIÓN (datos públicos) ================= */
 const SUPABASE_URL = 'https://lpbrddphsuvxnssgszkb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ZTb7eylsX1Qc81AVZoJ5bQ_hYe5zaNT';
-const VERSION = '4.0';
+const VERSION = '4.1';
 
 // Estados que ve el equipo (mezcla de lo que dice la hoja por colores y lo que se aprobó en la app)
 const ESTADO = {
@@ -235,6 +237,7 @@ async function cargar(){
       sb.from('perfiles').select('id,nombre')]);
     if(r.error) throw r.error;
     S.pedidos=r.data.map(prep);
+    await cargarMarcas();
     S.perfiles={}; (rp.data||[]).forEach(x=>{S.perfiles[x.id]=x.nombre;});
     S.anio=anio; S.mes=mes; S.offline=false;
     S.sincro=S.pedidos.reduce((a,p)=>(p.sincronizado_en&&(!a||p.sincronizado_en>a))?p.sincronizado_en:a,null);
@@ -245,6 +248,18 @@ async function cargar(){
     if(snap){ S.pedidos=snap.pedidos.map(prep); S.anio=snap.anio; S.mes=snap.mes; S.perfiles=snap.perfiles||{}; S.sincro=snap.sincro; S.offline=true; S.snapT=snap.t; }
     else throw e;
   }
+}
+// Tildes manuales de Armado (tabla marcas_manuales). Consulta aparte: si la tabla aún no existe, el resto de la app sigue igual.
+async function cargarMarcas(){
+  S.marcasOk=true; let todas=[];
+  try{
+    for(let d=0; d<10000; d+=1000){
+      const r=await sb.from('marcas_manuales').select('pedido_id,orden,campo,marcado_por,marcado_en').range(d,d+999);
+      if(r.error) throw r.error;
+      todas=todas.concat(r.data||[]); if((r.data||[]).length<1000) break;
+    }
+  }catch(e){ S.marcasOk=false; todas=[]; }
+  S.pedidos.forEach(p=>{ p.marcas_man=todas.filter(m=>m.pedido_id===p.id); });
 }
 function programarRecarga(){
   clearTimeout(tRec);
@@ -257,7 +272,7 @@ function suscribir(){
   try{
     if(canal) sb.removeChannel(canal);
     canal=sb.channel('mrgifts-cambios');
-    ['pedidos','etapas','fotos'].forEach(t=>canal.on('postgres_changes',{event:'*',schema:'public',table:t},programarRecarga));
+    ['pedidos','etapas','fotos','marcas_manuales'].forEach(t=>canal.on('postgres_changes',{event:'*',schema:'public',table:t},programarRecarga));
     canal.subscribe();
   }catch(e){}
 }
@@ -418,14 +433,38 @@ function renderTodo(){
 }
 
 /* ================= DETALLE ================= */
-function mk(x,campo){ const m=x.marcas&&x.marcas[campo]; return m==='verde'?' <span class="mk">✓ listo</span>':m==='amarillo'?' <span class="mk">⏳ en proceso</span>':''; }
+function marcaMan(p,x,campo){ return (p.marcas_man||[]).find(m=>m.orden===(x.orden||0)&&m.campo===campo); }
+function mk(p,x,campo){
+  const hoja=x.marcas&&x.marcas[campo], man=marcaMan(p,x,campo);
+  const datos=`data-act="marca" data-id="${p.id}" data-orden="${x.orden||0}" data-campo="${campo}"`;
+  if(man) return ` <button class="tk on" ${datos} title="Toca para quitar">✓ listo · ${esc(quien(man.marcado_por))}</button>`;
+  if(hoja==='verde') return ' <span class="mk">✓ listo</span>';
+  return (hoja==='amarillo'?' <span class="mk">⏳ en proceso</span>':'')+` <button class="tk" ${datos}>Marcar listo</button>`;
+}
+async function alternarMarca(id,orden,campo){
+  if(sinConexion()) return;
+  if(!S.marcasOk){ aviso('Falta activar los tildes en Supabase (ejecutar supabase_migracion_v4_marcas.sql).','err'); return; }
+  const p=S.pedidos.find(x=>x.id===id); if(!p) return;
+  const clave=id+'|'+orden+'|'+campo; S.enMarca=S.enMarca||{}; if(S.enMarca[clave]) return; S.enMarca[clave]=true;
+  const ex=(p.marcas_man||[]).find(m=>m.orden===orden&&m.campo===campo);
+  // Se muestra el cambio al instante; si falla, se vuelve a cargar lo real.
+  if(ex) p.marcas_man=p.marcas_man.filter(m=>m!==ex);
+  else (p.marcas_man=p.marcas_man||[]).push({pedido_id:id,orden:orden,campo:campo,marcado_por:S.user.id,marcado_en:new Date().toISOString()});
+  renderDetalle(true);
+  try{
+    const r=ex?await sb.from('marcas_manuales').delete().eq('pedido_id',id).eq('orden',orden).eq('campo',campo)
+              :await sb.from('marcas_manuales').insert({pedido_id:id,orden:orden,campo:campo});
+    if(r.error && r.error.code!=='23505') throw r.error;
+  }catch(e){ aviso(msgError(e),'err'); try{ await cargar(); }catch(x){} renderTodo(); }
+  finally{ delete S.enMarca[clave]; }
+}
 function panelArmado(p){
   const a=etapaDe(p,'armado'), ef=efectivo(p);
   const prods=p.productos_pedido.map((x,i)=>`<div class="prod"><div class="num">Producto ${i+1} de ${p.productos_pedido.length}</div>
-    <dl class="kv"><dt>Nombre o diseño</dt><dd>${esc(x.nombre_o_diseno)||'—'}${mk(x,'nombre')}</dd>
-    <dt>Modelo</dt><dd>${esc([x.modelo,x.codigo_producto].filter(Boolean).join(' · '))||'—'}${mk(x,'modelo')}</dd>
-    <dt>Llavero</dt><dd>${esc(x.llavero)||'—'}${mk(x,'llavero')}</dd><dt>Color</dt><dd>${esc(x.color)||'—'}${mk(x,'color')}</dd>
-    <dt>Cantidad</dt><dd>${x.cantidad!=null?esc(x.cantidad):'—'}${mk(x,'cantidad')}</dd><dt>Diseño o color</dt><dd>${esc(x.diseno_o_color)||'—'}${mk(x,'diseno')}</dd></dl></div>`).join('')||'<div class="vacio">Sin productos.</div>';
+    <dl class="kv"><dt>Nombre o diseño</dt><dd>${esc(x.nombre_o_diseno)||'—'}${mk(p,x,'nombre')}</dd>
+    <dt>Modelo</dt><dd>${esc([x.modelo,x.codigo_producto].filter(Boolean).join(' · '))||'—'}${mk(p,x,'modelo')}</dd>
+    <dt>Llavero</dt><dd>${esc(x.llavero)||'—'}${mk(p,x,'llavero')}</dd><dt>Color</dt><dd>${esc(x.color)||'—'}${mk(p,x,'color')}</dd>
+    <dt>Cantidad</dt><dd>${x.cantidad!=null?esc(x.cantidad):'—'}${mk(p,x,'cantidad')}</dd><dt>Diseño o color</dt><dd>${esc(x.diseno_o_color)||'—'}${mk(p,x,'diseno')}</dd></dl></div>`).join('')||'<div class="vacio">Sin productos.</div>';
   let pie='';
   if(a) pie=`<div class="ok">✓ Armado aprobado por ${esc(quien(a.aprobado_por))} · ${esc(fmtHora(a.aprobado_en))}</div>`;
   else if(RANK[ef]>=3) pie='<div class="ok">✓ Armado aprobado según la hoja</div>';
@@ -626,6 +665,7 @@ document.addEventListener('click',async e=>{
   switch(act){
     case 'login': return hacerLogin();
     case 'guardar-nombre': if(await guardarNombre($('#nm').value,'#nm-err')) await arrancarApp(); return;
+    case 'marca': return alternarMarca(el.dataset.id,Number(el.dataset.orden),el.dataset.campo);
     case 'avanzar': return confirmar(el,()=>avanzar(el.dataset.id));
     case 'sync': return actualizarDesdeHoja();
     case 'sync-menu': $('#modal').hidden=true; return actualizarDesdeHoja();
