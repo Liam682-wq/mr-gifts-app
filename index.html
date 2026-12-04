@@ -27,6 +27,20 @@ button{cursor:pointer}
 .tabs button{flex:1;padding:12px;border:0;background:#fff;font-weight:700;border-bottom:4px solid transparent}
 .tabs button.on{border-bottom-color:#000;background:#f3f4f6}
 main{padding:10px 12px 90px;max-width:760px;margin:0 auto}
+/* Modo horizontal / pantallas anchas: tarjetas en dos columnas */
+@media (min-width:700px){
+  main{max-width:1100px}
+  #lista{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}
+  #lista h3.sec{grid-column:1/-1}
+}
+/* Pantallas bajas (celular girado, pantalla dividida): cabecera más delgada para ganar espacio */
+@media (max-height:520px){
+  #cab{padding:calc(4px + env(safe-area-inset-top)) 12px 4px}
+  #cab button{width:36px;height:36px;font-size:18px}
+  #cab .tit b{font-size:16px}
+  .tabs{top:calc(46px + env(safe-area-inset-top))}
+  .tabs button{padding:7px}
+}
 /* Filtros */
 .filtros{display:flex;gap:8px;margin-bottom:8px}
 .filtros input{flex:1;min-width:0;padding:11px 12px;border:2px solid #000;border-radius:12px;background:#fff}
@@ -133,7 +147,7 @@ h3.sec{margin:14px 2px 8px;font-size:16px}
 /* ================= CONFIGURACIÓN (datos públicos) ================= */
 const SUPABASE_URL = 'https://lpbrddphsuvxnssgszkb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ZTb7eylsX1Qc81AVZoJ5bQ_hYe5zaNT';
-const VERSION = '4.1';
+const VERSION = '4.2';
 
 // Estados que ve el equipo (mezcla de lo que dice la hoja por colores y lo que se aprobó en la app)
 const ESTADO = {
@@ -243,7 +257,7 @@ async function cargar(){
     S.sincro=S.pedidos.reduce((a,p)=>(p.sincronizado_en&&(!a||p.sincronizado_en>a))?p.sincronizado_en:a,null);
     guardarSnap();
   }catch(e){
-    if(esAuthError(e)){ await sb.auth.signOut(); throw e; }
+    if(esAuthError(e)){ await sb.auth.signOut({scope:'local'}); throw e; }
     const snap=leerSnap();
     if(snap){ S.pedidos=snap.pedidos.map(prep); S.anio=snap.anio; S.mes=snap.mes; S.perfiles=snap.perfiles||{}; S.sincro=snap.sincro; S.offline=true; S.snapT=snap.t; }
     else throw e;
@@ -373,7 +387,8 @@ function tarjeta(p){
 }
 
 /* ================= RENDER ================= */
-function renderSync(){ const t=$('#sync-txt'); if(t) t.textContent=S.sincro?'Hoja leída: '+fmtHora(S.sincro):'Aún no se ha leído la hoja'; }
+function resumenPedidos(){ if(!S.pedidos.length) return ''; const u=S.pedidos.reduce((a,p)=>p.numero>a.numero?p:a,S.pedidos[0]); return S.pedidos.length+' pedidos · último '+u.codigo; }
+function renderSync(){ const t=$('#sync-txt'); if(t) t.textContent=(S.sincro?'Hoja leída: '+fmtHora(S.sincro):'Aún no se ha leído la hoja')+(S.pedidos.length?' · '+resumenPedidos():''); }
 async function actualizarDesdeHoja(){
   if(sinConexion()) return;
   if(!/^https:\/\/script\.google\.com\//.test(SYNC_URL)){ aviso('Falta conectar el botón con la hoja (lo configura quien administra la app).','err'); return; }
@@ -384,9 +399,16 @@ async function actualizarDesdeHoja(){
     const r=await resp.json();
     if(!r.ok) throw new Error(r.error||'No se pudo leer la hoja.');
     await cargar(); renderTodo();
-    aviso(r.omitido?r.mensaje:'Hoja actualizada ✓ ('+r.pedidos+' pedidos)');
+    aviso(r.omitido?r.mensaje:'Hoja actualizada ✓ ('+r.pedidos+' pedidos'+(r.ultimo?', último '+r.ultimo:'')+')');
+    if(r.alertas&&r.alertas.length) mostrarAlertasHoja(r.alertas);
   }catch(e){ aviso(msgError(e),'err'); }
   finally{ const b=$('#sync-btn'); if(b){ b.disabled=false; b.textContent='⟳ Actualizar desde la hoja'; } }
+}
+function mostrarAlertasHoja(lista){
+  const m=$('#modal'); m.hidden=false;
+  m.innerHTML=`<div class="box"><h3>⚠ Revisa la hoja</h3><div class="nota">Al leerla se encontró esto. Si algo no está bien, corrígelo en la hoja y vuelve a actualizar.</div>
+    <ul style="margin:10px 0;padding-left:18px">${lista.map(a=>'<li style="margin-bottom:6px">'+esc(a)+'</li>').join('')}</ul>
+    <button class="btn neg" data-act="cerrar-modal">Entendido</button></div>`;
 }
 function renderCab(){
   const mesTxt=S.anio?MESES[S.mes-1]+' '+S.anio:'sin pedidos';
@@ -674,7 +696,7 @@ document.addEventListener('click',async e=>{
     case 'cerrar-modal': $('#modal').hidden=true; return;
     case 'cambiar-nombre': if(await guardarNombre($('#mi-nombre').value)){ aviso('Nombre guardado ✓'); $('#modal').hidden=true; renderTodo(); } return;
     case 'exportar': return exportar();
-    case 'cerrar-sesion': $('#modal').hidden=true; if(canal) sb.removeChannel(canal); canal=null; await sb.auth.signOut(); S.user=null; S.perfil=null; S.pedidos=[]; try{localStorage.removeItem('mrgifts_snap');}catch(x){} pantallaLogin(); return;
+    case 'cerrar-sesion': $('#modal').hidden=true; if(canal) sb.removeChannel(canal); canal=null; await sb.auth.signOut({scope:'local'}); S.user=null; S.perfil=null; S.pedidos=[]; try{localStorage.removeItem('mrgifts_snap');}catch(x){} pantallaLogin(); return;
     case 'tab': S.tab=el.dataset.tab; document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===el));
       $('#v-pedidos').hidden=S.tab!=='pedidos'; $('#v-calendario').hidden=S.tab!=='calendario'; if(S.tab==='calendario') renderCalendario(); return;
     case 'chip': S.estado=el.dataset.e; return renderLista();
