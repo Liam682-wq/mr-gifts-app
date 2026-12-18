@@ -65,6 +65,12 @@ main{padding:10px 12px 90px;max-width:760px;margin:0 auto}
 .kv.sep dd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
 .kv.sep .v{flex:1 1 110px;white-space:pre-line;overflow-wrap:anywhere}
 .sinll{font-weight:800}.sinll small{font-weight:600;color:#374151}
+.grupo{margin-top:10px;border:2px solid #000;border-radius:10px;padding:8px 10px;background:#fff}
+.grupo .t{font-weight:800;font-size:13px;color:#374151}
+.grupo pre{margin:6px 0 8px;font:700 17px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.grupo .bt{display:flex;gap:8px;flex-wrap:wrap}.grupo .bt .btn{flex:1 1 140px;width:auto;margin-top:0}
+.vgrupo img{width:100%;max-height:42vh;object-fit:contain;border:2px solid #000;border-radius:10px;background:#f3f4f6}
+.sync .aviso-hoja{flex:none;background:var(--prc)}
 .sem{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .sem button{border:2px solid #000;border-radius:12px;background:#fff;padding:8px 4px;font-weight:800;font-size:15px;min-height:62px}
 .sem button .n{display:block;font-size:22px;line-height:1.2}
@@ -159,7 +165,7 @@ h3.sec{margin:14px 2px 8px;font-size:16px}
 /* ================= CONFIGURACIÓN (datos públicos) ================= */
 const SUPABASE_URL = 'https://lpbrddphsuvxnssgszkb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ZTb7eylsX1Qc81AVZoJ5bQ_hYe5zaNT';
-const VERSION = '4.3';
+const VERSION = '4.4';
 
 // Estados que ve el equipo (mezcla de lo que dice la hoja por colores y lo que se aprobó en la app)
 const ESTADO = {
@@ -193,7 +199,7 @@ const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto'
 /* ================= ESTADO DE LA APP ================= */
 const S = {user:null, perfil:null, perfiles:{}, pedidos:[], anio:0, mes:0, sincro:null,
   q:'', destino:'', estado:'', tab:'pedidos', calY:0, calM:0, diaSel:null,
-  detalleId:null, offline:false, busy:false, urls:{}, pushed:false};
+  detalleId:null, offline:false, busy:false, urls:{}, pushed:false, tel:{}, alertasHoja:[], qc:'', destc:''};
 let sb = null, canal = null, tRec = null, tFiltro = null;
 
 /* ================= AYUDAS ================= */
@@ -287,6 +293,14 @@ async function cargarMarcas(){
   }catch(e){ S.marcasOk=false; todas=[]; }
   todas.forEach(m=>{ if(!m.estado) m.estado='verde'; });   // tildes antiguos (antes de v4.3) eran "listo"
   S.pedidos.forEach(p=>{ p.marcas_man=todas.filter(m=>m.pedido_id===p.id); });
+  // LA HOJA MANDA: si el color de la hoja cambió después del cambio hecho en la app, ese cambio de la app se descarta.
+  const viejos=[];
+  S.pedidos.forEach(p=>{ p.marcas_man=p.marcas_man.filter(m=>{
+    if(!m.hoja_base) return true;
+    const x=p.productos_pedido.find(y=>(y.orden||0)===m.orden); if(!x) return true;
+    if(m.hoja_base===colorHoja(x,m.campo)) return true;
+    viejos.push(m); return false; }); });
+  if(S.marcasOk) viejos.slice(0,60).forEach(m=>{ sb.from('marcas_manuales').delete().eq('pedido_id',m.pedido_id).eq('orden',m.orden).eq('campo',m.campo).eq('hoja_base',m.hoja_base).then(()=>{},()=>{}); });
 }
 function programarRecarga(){
   clearTimeout(tRec);
@@ -357,10 +371,13 @@ function armarCascaron(){
         <select id="f-dest"><option value="">Todos los destinos</option><option value="Tienda/Delivery">Tienda / Delivery</option><option value="Paqueteria">Paquetería</option><option value="Departamental">Departamental</option></select></div>
       <div id="chips"></div><div id="lista"></div>
     </section>
-    <section id="v-calendario" hidden><div id="cal"></div><div id="dia-lista"></div></section>
+    <section id="v-calendario" hidden>
+      <div class="filtros"><input id="qc" type="search" placeholder="Buscar código, producto, color, lugar…" autocomplete="off">
+        <select id="f-dest-c"><option value="">Todos los destinos</option><option value="Tienda/Delivery">Tienda / Delivery</option><option value="Paqueteria">Paquetería</option><option value="Departamental">Departamental</option></select></div>
+      <div id="cal"></div><div id="dia-lista"></div></section>
   </main>
   <div id="detalle" class="sheet" hidden></div><div id="modal" class="modal" hidden></div>`;
-  $('#q').value=S.q; $('#f-dest').value=S.destino;
+  $('#q').value=S.q; $('#f-dest').value=S.destino; $('#qc').value=S.qc; $('#f-dest-c').value=S.destc;
 }
 
 /* ================= TARJETAS ================= */
@@ -402,21 +419,45 @@ function tarjeta(p,modoDia){
 
 /* ================= RENDER ================= */
 function resumenPedidos(){ if(!S.pedidos.length) return ''; const u=S.pedidos.reduce((a,p)=>p.numero>a.numero?p:a,S.pedidos[0]); return S.pedidos.length+' pedidos · último '+u.codigo; }
-function renderSync(){ const t=$('#sync-txt'); if(t) t.textContent=(S.sincro?'Hoja leída: '+fmtHora(S.sincro):'Aún no se ha leído la hoja')+(S.pedidos.length?' · '+resumenPedidos():''); }
+function renderSync(){
+  const t=$('#sync-txt'); if(!t) return;
+  t.textContent=(S.sincro?'Hoja leída: '+fmtHora(S.sincro):'Aún no se ha leído la hoja')+(S.pedidos.length?' · '+resumenPedidos():'');
+  let b=$('#aviso-hoja'); const n=(S.alertasHoja||[]).length;
+  if(n&&!b){ b=document.createElement('button'); b.id='aviso-hoja'; b.className='aviso-hoja'; b.dataset.act='ver-alertas'; t.parentNode.insertBefore(b,$('#sync-btn')); }
+  if(b){ if(n) b.textContent='⚠ '+n+(n===1?' aviso':' avisos'); else b.remove(); }
+}
+function scriptListo(){ return /^https:\/\/script\.google\.com\//.test(SYNC_URL); }
+async function llamarScript(cuerpo){
+  const ses=await sb.auth.getSession(); const token=ses.data&&ses.data.session?ses.data.session.access_token:'';
+  const resp=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:token},cuerpo))});
+  return await resp.json();
+}
+function guardarAlertas(r){ if(r&&r.alertas){ S.alertasHoja=r.alertas; renderSync(); } }
 async function actualizarDesdeHoja(){
   if(sinConexion()) return;
-  if(!/^https:\/\/script\.google\.com\//.test(SYNC_URL)){ aviso('Falta conectar el botón con la hoja (lo configura quien administra la app).','err'); return; }
+  if(!scriptListo()){ aviso('Falta conectar el botón con la hoja (lo configura quien administra la app).','err'); return; }
   const btn=$('#sync-btn'); if(btn){ btn.disabled=true; btn.textContent='Leyendo la hoja… (unos segundos)'; }
   try{
-    const ses=await sb.auth.getSession(); const token=ses.data&&ses.data.session?ses.data.session.access_token:'';
-    const resp=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:'sincronizar',token:token})});
-    const r=await resp.json();
+    const r=await llamarScript({accion:'sincronizar'});
     if(!r.ok) throw new Error(r.error||'No se pudo leer la hoja.');
     await cargar(); renderTodo();
     aviso(r.omitido?r.mensaje:'Hoja actualizada ✓ ('+r.pedidos+' pedidos'+(r.ultimo?', último '+r.ultimo:'')+')');
-    if(r.alertas&&r.alertas.length) mostrarAlertasHoja(r.alertas);
+    if(!r.omitido){ guardarAlertas(r); if(r.alertas&&r.alertas.length) mostrarAlertasHoja(r.alertas); }
   }catch(e){ aviso(msgError(e),'err'); }
   finally{ const b=$('#sync-btn'); if(b){ b.disabled=false; b.textContent='⟳ Actualizar desde la hoja'; } }
+}
+/* Revisión automática: cada minuto, con la app abierta, pregunta si la hoja cambió. Si cambió, el script la lee UNA vez para todos. */
+const AUTO_MS=(typeof window.__AUTO_MS==='number'&&window.__AUTO_MS>0)?window.__AUTO_MS:60000;
+let tAuto=null;
+function iniciarAuto(){ if(tAuto) return; tAuto=setInterval(autoRevisar,AUTO_MS); }
+async function autoRevisar(){
+  if(!S.user||!$('#cab')||document.hidden||!navigator.onLine||!scriptListo()||S.autoBusy||S.busy) return;
+  S.autoBusy=true;
+  try{
+    const r=await llamarScript({accion:'auto'});
+    if(r&&r.ok&&r.sincronizado){ guardarAlertas(r); await cargar(); renderTodo(); }
+  }catch(e){ /* sin internet o el script no respondió: se vuelve a intentar en un minuto */ }
+  finally{ S.autoBusy=false; }
 }
 function mostrarAlertasHoja(lista){
   const m=$('#modal'); m.hidden=false;
@@ -446,8 +487,12 @@ function renderLista(){
 const SEMANA=[['LUN','Lunes'],['MAR','Martes'],['MIE','Miércoles'],['JUE','Jueves'],['VIE','Viernes'],['SAB','Sábado']];
 const COLORES_CAL=['pendiente','armando','armado','empaquetado'];   // morado, amarillo y verde (verde claro = Armado, verde = Empaquetado)
 function claveDia(p){ const t=String(p.dia_entrega||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase().slice(0,3); return SEMANA.some(d=>d[0]===t)?t:'---'; }
+function filtrarCal(){
+  const tokens=norm(S.qc).split(/\s+/).filter(Boolean);
+  return S.pedidos.filter(p=>COLORES_CAL.indexOf(efectivo(p))>=0 && (!S.destc||p.destino===S.destc) && (!tokens.length||puntuar(p._idx,tokens)>0));
+}
 function renderCalendario(){
-  const vis=S.pedidos.filter(p=>COLORES_CAL.indexOf(efectivo(p))>=0);
+  const vis=filtrarCal(), buscando=!!(S.qc.trim()||S.destc);
   const por={}; vis.forEach(p=>{ const k=claveDia(p); (por[k]=por[k]||[]).push(p); });
   const hoyK=['DOM','LUN','MAR','MIE','JUE','VIE','SAB'][new Date().getDay()];
   if(!S.semSel){ S.semSel=SEMANA.some(d=>d[0]===hoyK)?hoyK:((SEMANA.find(d=>(por[d[0]]||[]).length)||SEMANA[0])[0]); }
@@ -456,7 +501,7 @@ function renderCalendario(){
     '<div class="nota" style="margin-bottom:10px">Se muestran los pedidos Pendientes (morado), En proceso (amarillo), Armados y Empaquetados (verde), según la columna DÍA DE ENTREGA de la hoja.</div>';
   const nombre=(dias.find(d=>d[0]===S.semSel)||[0,''])[1], sel=(por[S.semSel]||[]).slice().sort((a,b)=>a.numero-b.numero);
   $('#dia-lista').innerHTML=`<h3 class="sec">Entregas del ${esc(nombre.toLowerCase())} (${sel.length})</h3>`+
-    (sel.length?sel.map(x=>tarjeta(x,true)).join(''):'<div class="vacio">No hay pedidos para ese día.</div>');
+    (sel.length?sel.map(x=>tarjeta(x,true)).join(''):'<div class="vacio">'+(buscando?'Ningún pedido de ese día coincide con la búsqueda.'+(dias.filter(d=>(por[d[0]]||[]).length).length?'<br>Hay coincidencias en: '+esc(dias.filter(d=>(por[d[0]]||[]).length).map(d=>d[1]+' ('+por[d[0]].length+')').join(', '))+'.':''):'No hay pedidos para ese día.')+'</div>');
 }
 function renderTodo(){
   if(!$('#cab')) return;
@@ -472,7 +517,7 @@ const CICLO_MARCA={ninguno:'amarillo',amarillo:'verde',verde:'ninguno'};
 const ROTULO={ninguno:'Sin marcar',amarillo:'En proceso',verde:'✓ Listo'};
 function colorHoja(x,campo){ const c=x.marcas&&x.marcas[campo]; return c==='verde'||c==='amarillo'?c:'ninguno'; }
 // Estado de cada dato: lo que se cambió en la app manda; si no, el color de la hoja.
-function estadoCampo(p,x,campo){ const man=marcaMan(p,x,campo); return man?man.estado:colorHoja(x,campo); }
+function estadoCampo(p,x,campo){ const man=marcaMan(p,x,campo), h=colorHoja(x,campo); return (man&&(!man.hoja_base||man.hoja_base===h))?man.estado:h; }
 function mk(p,x,campo){
   if(campo==='llavero' && sinLlavero(x)) return '';          // sin llavero: no hay nada que marcar
   const est=estadoCampo(p,x,campo);
@@ -480,26 +525,55 @@ function mk(p,x,campo){
 }
 async function alternarMarca(id,orden,campo){
   if(sinConexion()) return;
-  if(!S.marcasOk){ aviso('Falta activar los tildes en Supabase (ejecutar supabase_migracion_v4_marcas.sql).','err'); return; }
+  if(!S.marcasOk){ aviso('Falta activar los tildes en Supabase (ejecutar los archivos .sql nuevos).','err'); return; }
   const p=S.pedidos.find(x=>x.id===id); if(!p) return;
   const x=p.productos_pedido.find(y=>(y.orden||0)===orden); if(!x) return;
   const clave=id+'|'+orden+'|'+campo; S.enMarca=S.enMarca||{}; if(S.enMarca[clave]) return; S.enMarca[clave]=true;
-  const ex=marcaMan(p,x,campo), nuevo=CICLO_MARCA[estadoCampo(p,x,campo)], hoja=colorHoja(x,campo);
-  // Se guarda solo lo que difiere de la hoja; si vuelve a coincidir con ella, se borra y vuelve a seguir a la hoja.
+  const ex=marcaMan(p,x,campo), antes=estadoCampo(p,x,campo), nuevo=CICLO_MARCA[antes], hoja=colorHoja(x,campo);
+  // Se guarda solo lo que difiere de la hoja (y qué color tenía la hoja): si la hoja cambia después, manda la hoja.
   p.marcas_man=(p.marcas_man||[]).filter(m=>m!==ex);
-  if(nuevo!==hoja) p.marcas_man.push({pedido_id:id,orden:orden,campo:campo,estado:nuevo,marcado_por:S.user.id,marcado_en:new Date().toISOString()});
+  if(nuevo!==hoja) p.marcas_man.push({pedido_id:id,orden:orden,campo:campo,estado:nuevo,hoja_base:hoja,marcado_por:S.user.id,marcado_en:new Date().toISOString()});
   renderDetalle(true);
   try{
+    // No pisar a otra persona: si alguien cambió este dato mientras esta pantalla estaba desactualizada, se avisa y se actualiza.
+    const rr=await sb.from('marcas_manuales').select('estado,hoja_base').eq('pedido_id',id).eq('orden',orden).eq('campo',campo).maybeSingle();
+    if(rr.error) throw rr.error;
+    const remoto=(rr.data&&(!rr.data.hoja_base||rr.data.hoja_base===hoja))?rr.data.estado:hoja;
+    if(remoto!==antes){ aviso('Alguien más acaba de cambiar este dato. Se actualizó la pantalla.','err'); await cargar(); renderTodo(); return; }
     let r={error:null};
-    if(nuevo===hoja){ if(ex) r=await sb.from('marcas_manuales').delete().eq('pedido_id',id).eq('orden',orden).eq('campo',campo); }
-    else r=await sb.from('marcas_manuales').upsert({pedido_id:id,orden:orden,campo:campo,estado:nuevo,marcado_por:S.user.id,marcado_en:new Date().toISOString()},{onConflict:'pedido_id,orden,campo'});
+    if(nuevo===hoja){ if(rr.data) r=await sb.from('marcas_manuales').delete().eq('pedido_id',id).eq('orden',orden).eq('campo',campo); }
+    else r=await sb.from('marcas_manuales').upsert({pedido_id:id,orden:orden,campo:campo,estado:nuevo,hoja_base:hoja,marcado_por:S.user.id,marcado_en:new Date().toISOString()},{onConflict:'pedido_id,orden,campo'});
     if(r.error) throw r.error;
+    programarPintado(id,orden,campo);
   }catch(e){
-    const falta=/estado|permission|policy|42501/i.test((e&&e.message)||'');
-    aviso(falta?'Falta ejecutar supabase_migracion_v4_3_estados.sql en Supabase.':msgError(e),'err');
+    const falta=/estado|hoja_base|permission|policy|42501/i.test((e&&e.message)||'');
+    aviso(falta?'Falta ejecutar los archivos .sql nuevos en Supabase (v4_3 y v4_4).':msgError(e),'err');
     try{ await cargar(); }catch(x2){} renderTodo();
   }
   finally{ delete S.enMarca[clave]; }
+}
+/* Pintar la hoja: solo si el administrador lo activó en el script (PINTAR_HOJA). Si no, el cambio queda solo en la app. */
+function programarPintado(id,orden,campo){
+  if(!scriptListo()) return;
+  S.pintarT=S.pintarT||{}; const k=id+'|'+orden+'|'+campo; clearTimeout(S.pintarT[k]);
+  S.pintarT[k]=setTimeout(()=>{ delete S.pintarT[k]; pintarEnHojaDesdeApp(id,orden,campo,false); },1200);   // si tocan varias veces seguidas, solo se envía el resultado final
+}
+async function pintarEnHojaDesdeApp(id,orden,campo,reintento){
+  const p=S.pedidos.find(x=>x.id===id); const x=p&&p.productos_pedido.find(y=>(y.orden||0)===orden); if(!x) return;
+  const estado=estadoCampo(p,x,campo);
+  if(estado===colorHoja(x,campo)) return;                       // ya coincide con la hoja
+  try{
+    const r=await llamarScript({accion:'pintar',anio:p.anio,mes:p.mes,codigo:p.codigo,fila:x.fila_hoja,campo:campo,estado:estado,
+      esperado:{nombre_o_diseno:x.nombre_o_diseno,modelo:x.modelo,codigo_producto:x.codigo_producto}});
+    if(!r.ok) throw new Error(r.error||'No se pudo pintar la hoja.');
+    if(r.pintado){ aviso('Pintado también en la hoja ✓'); setTimeout(autoRevisar,22000); return; }
+    if(r.motivo==='desactivado') return;
+    if((r.motivo==='estructura'||r.motivo==='cambio')&&!reintento){          // la hoja cambió: se lee de nuevo y se reintenta una vez
+      try{ await llamarScript({accion:'sincronizar'}); await cargar(); renderTodo(); }catch(e2){}
+      return pintarEnHojaDesdeApp(id,orden,campo,true);
+    }
+    aviso((r.mensaje||'No se pintó la hoja.')+' El cambio quedó solo en la app.','err');
+  }catch(e){ aviso('No se pudo pintar la hoja: '+msgError(e)+' El cambio quedó solo en la app.','err'); }
 }
 function panelArmado(p){
   const a=etapaDe(p,'armado'), ef=efectivo(p);
@@ -513,6 +587,49 @@ function panelArmado(p){
   const btn=(RANK[ef]<3)?`<button class="btn neg" data-act="avanzar" data-id="${p.id}" data-txt="Aprobar Armado">Aprobar Armado</button>`:'';
   return `<div class="panel arm"><h4>1 · ARMADO <small>Verifica que tenga todo lo del pedido</small></h4>${prods}${pie}${btn}</div>`;
 }
+function textoGrupo(p){
+  const t=S.tel[p.id], tx=t===undefined?'(cargando…)':t===null?'(no disponible)':(String(t).trim()||'(sin número en la hoja)');
+  return [p.codigo,tx,bs(p.saldo)].join('\n');
+}
+function cajaGrupo(p){
+  return `<div class="grupo"><div class="t">Mensaje para el grupo (pedido · celular · saldo)</div><pre>${esc(textoGrupo(p))}</pre>
+    <div class="bt"><button class="btn" data-act="copiar-grupo" data-id="${p.id}">📋 Copiar datos</button><button class="btn neg" data-act="foto-grupo" data-id="${p.id}">📷 Foto y compartir</button></div></div>`;
+}
+async function cargarTel(id){
+  try{ const r=await sb.from('contactos_pedido').select('telefono').eq('pedido_id',id).maybeSingle(); S.tel[id]=r.error?null:(r.data?r.data.telefono:''); }
+  catch(e){ S.tel[id]=null; }
+  if(S.detalleId===id) renderDetalle(true);
+}
+async function copiarTexto(t){
+  try{ if(navigator.clipboard&&window.isSecureContext){ await navigator.clipboard.writeText(t); return true; } }catch(e){}
+  try{ const ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;opacity:0;top:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return !!ok; }catch(e){ return false; }
+}
+function fotoGrupo(id){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.setAttribute('capture','environment'); S.inp=inp;
+  inp.onchange=()=>{ if(inp.files&&inp.files[0]) prepararGrupo(id,inp.files[0]); };
+  inp.click();
+}
+async function prepararGrupo(id,file){
+  const p=S.pedidos.find(x=>x.id===id); if(!p) return;
+  let blob; try{ blob=await reducir(file,1280,0.85); }catch(e){ blob=file; }
+  const f=new File([blob],p.codigo+'.jpg',{type:'image/jpeg'});
+  if(S.grupo&&S.grupo.url) URL.revokeObjectURL(S.grupo.url);
+  S.grupo={id:id,file:f,url:URL.createObjectURL(f)};
+  const m=$('#modal'); m.hidden=false;
+  m.innerHTML=`<div class="box vgrupo"><h3>Enviar al grupo</h3><img src="${S.grupo.url}" alt="Foto del paquete">
+    <div class="grupo"><pre>${esc(textoGrupo(p))}</pre></div>
+    <button class="btn neg" data-act="compartir-grupo">Compartir al grupo</button>
+    <button class="btn" data-act="copiar-grupo" data-id="${p.id}">📋 Copiar datos</button><button class="btn" data-act="cerrar-modal">Cerrar</button>
+    <div class="nota">Se abre el menú de compartir del teléfono: elige WhatsApp y el grupo. Si la foto llega sin texto, pega los datos copiados.</div></div>`;
+}
+async function compartirGrupo(){
+  const g=S.grupo; if(!g) return; const p=S.pedidos.find(x=>x.id===g.id); if(!p) return; const texto=textoGrupo(p);
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[g.file]})){ await navigator.share({files:[g.file],text:texto}); const m=$('#modal'); if(m) m.hidden=true; return; }
+  }catch(e){ if(e&&e.name==='AbortError') return; }
+  const ok=await copiarTexto(texto);
+  aviso((ok?'Datos copiados. ':'')+'Este teléfono no permite compartir directo desde la app: mantén presionada la foto para guardarla y envíala junto con los datos.','err');
+}
 function panelEmpaquetado(p){
   const ef=efectivo(p), arm=RANK[ef]>=3, e=etapaDe(p,'empaquetado');
   const tienda=p.destino==='Tienda/Delivery';
@@ -525,7 +642,7 @@ function panelEmpaquetado(p){
     <dl class="kv"><dt>Código</dt><dd><b>${esc(p.codigo)}</b></dd><dt>Lugar de entrega</dt><dd>${esc(p.lugar_entrega)}</dd>
     <dt>Entrega</dt><dd>${esc(fmtCorta(p.fecha_entrega))}</dd></dl>
     <div style="margin-top:8px">${tienda?'Saldo a escribir en el producto:':'Saldo (solo para ver):'}</div><div class="saldo">${esc(bs(p.saldo))}</div>
-    ${hoja}${bloq}${pie}${btn}</div>`;
+    ${cajaGrupo(p)}${hoja}${bloq}${pie}${btn}</div>`;
 }
 function panelEntrega(p){
   const req=requeridas(p), falt=faltantes(p), ef=efectivo(p), emp=RANK[ef]>=4;
@@ -572,7 +689,7 @@ async function pintarFotos(p){
   imgs.forEach(i=>{ const u=S.urls[i.dataset.ruta+'|'+i.dataset.ver]; if(u){ i.src=u; i.hidden=false; i.onerror=()=>{i.hidden=true;}; } });
 }
 function abrirDetalle(id){
-  S.detalleId=id; renderDetalle(false);
+  S.detalleId=id; S.tel[id]=undefined; renderDetalle(false); cargarTel(id);
   if(!S.pushed){ history.pushState({d:1},''); S.pushed=true; }
 }
 function cerrarDetalle(){
@@ -719,6 +836,10 @@ document.addEventListener('click',async e=>{
     case 'tab': S.tab=el.dataset.tab; document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===el));
       $('#v-pedidos').hidden=S.tab!=='pedidos'; $('#v-calendario').hidden=S.tab!=='calendario'; if(S.tab==='calendario') renderCalendario(); return;
     case 'chip': S.estado=el.dataset.e; return renderLista();
+    case 'copiar-grupo': { const p=S.pedidos.find(x=>x.id===el.dataset.id); if(!p) return; const ok=await copiarTexto(textoGrupo(p)); aviso(ok?'Datos copiados ✓':'No se pudo copiar. Mantén presionado el texto y cópialo.',ok?undefined:'err'); return; }
+    case 'foto-grupo': return fotoGrupo(el.dataset.id);
+    case 'compartir-grupo': return compartirGrupo();
+    case 'ver-alertas': return mostrarAlertasHoja(S.alertasHoja);
     case 'dia-sem': S.semSel=el.dataset.d; return renderCalendario();
     case 'dia': S.diaSel=el.dataset.f; return renderCalendario();
     case 'cal-mes': { let m=S.calM+Number(el.dataset.d), y=S.calY; if(m<1){m=12;y--;} if(m>12){m=1;y++;} S.calM=m; S.calY=y; return renderCalendario(); }
@@ -731,16 +852,18 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ clearTimeout(tFiltro); const v=e.target.value; tFiltro=setTimeout(()=>{ S.q=v; renderLista(); },180); }
+  if(e.target.id==='qc'){ clearTimeout(tFiltro); const v=e.target.value; tFiltro=setTimeout(()=>{ S.qc=v; renderCalendario(); },180); }
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='f-dest'){ S.destino=e.target.value; renderLista(); }
+  if(e.target.id==='f-dest-c'){ S.destc=e.target.value; renderCalendario(); }
   if(e.target.id==='est-man'){ const id=e.target.dataset.id, v=e.target.value; const p=S.pedidos.find(x=>x.id===id);
     if(p&&v!==p.estado) cambiarEstado(id,v,null); }
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&($('#lg-pass')===document.activeElement||$('#lg-mail')===document.activeElement)) hacerLogin(); });
 window.addEventListener('online',()=>{ if(S.user) programarRecarga(); });
 window.addEventListener('offline',()=>{ if(S.user){ S.offline=true; renderCab(); } });
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.user&&$('#cab')) programarRecarga(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.user&&$('#cab')){ programarRecarga(); setTimeout(autoRevisar,1500); } });
 
 /* ================= ARRANQUE ================= */
 async function hacerLogin(){
@@ -767,7 +890,7 @@ async function entrar(){
 async function arrancarApp(){
   armarCascaron();
   try{ await cargar(); }catch(e){ aviso(msgError(e),'err'); }
-  renderTodo(); suscribir();
+  renderTodo(); suscribir(); iniciarAuto();
 }
 async function iniciar(){
   if(!window.supabase){
